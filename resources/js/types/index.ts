@@ -2,6 +2,8 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
+    // Daftar permission user, contoh ["driver:create", "fleet:*"]; belum dikirim backend
+    permissions?: string[];
 }
 
 export interface BreadcrumbItem {

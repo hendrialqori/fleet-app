@@ -31,6 +31,14 @@ Route::get('driver', function () {
     return Inertia::render('driver');
 })->name('driver');
 
+Route::get('users', function () {
+    return Inertia::render('users');
+})->name('users');
+
+Route::get('permissions', function () {
+    return Inertia::render('permissions');
+})->name('permissions');
+
 Route::get('sign-in', function () {
     return Inertia::render('sign-in');
 })->name('sign-in');

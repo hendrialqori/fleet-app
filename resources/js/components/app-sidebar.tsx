@@ -12,7 +12,7 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { GalleryVerticalEndIcon, ChartSpline, Database, Settings2Icon, ClipboardListIcon, Truck  } from "lucide-react"
+import { GalleryVerticalEndIcon, ChartSpline, Database, ShieldCheck, ClipboardListIcon, Truck  } from "lucide-react"
 
 // This is sample data.
 const data = {
@@ -98,19 +98,19 @@ const data = {
       ],
     },
     {
-      title: "Pengaturan",
+      title: "Hak Akses",
       url: "#",
       icon: (
-        <Settings2Icon />
+        <ShieldCheck />
       ),
       items: [
         {
-          title: "Notifikasi",
-          url: "#",
+          title: "User",
+          url: "/users",
         },
         {
-          title: "Suara",
-          url: "#",
+          title: "Permission",
+          url: "/permissions",
         },
       ],
     },
