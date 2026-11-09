@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { PasswordInput } from "./password-input"
+import { PasswordInput } from "@/components/password-input"
 
 type Role = "admin" | "driver"
 

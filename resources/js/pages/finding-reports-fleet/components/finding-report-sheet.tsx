@@ -12,7 +12,7 @@ import {
    SheetTitle,
    SheetTrigger,
 } from "@/components/ui/sheet";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FindingCard } from "./finding-card";
 import { createFinding, isFindingValid, type Finding } from "./types";
 
