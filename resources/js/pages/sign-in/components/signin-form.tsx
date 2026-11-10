@@ -66,12 +66,13 @@ export function SignInForm({
               <form>
                 <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor="admin-username">Username</FieldLabel>
+                    <FieldLabel htmlFor="admin-email">Email</FieldLabel>
                     <Input
-                      id="admin-username"
-                      name="username"
-                      placeholder="Masukkan username"
-                      autoComplete="username"
+                      id="admin-email"
+                      name="email"
+                      type="email"
+                      placeholder="admin@pb1.co.id"
+                      autoComplete="email"
                       required
                     />
                   </Field>
