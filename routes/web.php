@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Rbac\PermissionController;
+use App\Http\Controllers\Rbac\PermissionResourceController;
+use App\Http\Controllers\Rbac\RoleController;
+use App\Http\Controllers\Rbac\RolePermissionController;
+use App\Http\Controllers\Rbac\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -31,13 +36,16 @@ Route::get('driver', function () {
     return Inertia::render('driver');
 })->name('driver');
 
-Route::get('users', function () {
-    return Inertia::render('users');
-})->name('users');
+// Hak Akses: user, role, resource & role_permissions
+// TODO: bungkus dengan middleware auth + permission (mis. can:user:create) setelah login tersambung
+Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
 
-Route::get('permissions', function () {
-    return Inertia::render('permissions');
-})->name('permissions');
+Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
+Route::resource('roles', RoleController::class)->only(['store', 'update']);
+Route::put('roles/{role}/permissions', [RolePermissionController::class, 'update'])->name('roles.permissions.update');
+Route::post('permission-resources', [PermissionResourceController::class, 'store'])->name('permission-resources.store');
+Route::put('permission-resources/{resource}', [PermissionResourceController::class, 'update'])->name('permission-resources.update');
+Route::delete('permission-resources/{resource}', [PermissionResourceController::class, 'destroy'])->name('permission-resources.destroy');
 
 Route::get('sign-in', function () {
     return Inertia::render('sign-in');
@@ -46,4 +54,3 @@ Route::get('sign-in', function () {
 // Route::middleware(['auth'])->group(function () {
 
 // });
-

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { SubmitHelpers } from "@/types/rbac";
 import { DEFAULT_ACTIONS, sortActions } from "./types";
 import { IDENTIFIER_HINT, validateIdentifier } from "./validation";
 
@@ -33,7 +34,7 @@ type ResourceFormDialogProps = {
    title: string;
    description: string;
    submitLabel: string;
-   onSubmit: (values: ResourceFormValues) => void;
+   onSubmit: (values: ResourceFormValues, helpers: SubmitHelpers) => void;
 };
 
 type Errors = { resource?: string; actions?: string; custom?: string };
@@ -46,6 +47,7 @@ export function ResourceFormDialog({ initial, existingResources, trigger, open, 
    const [selected, setSelected] = useState<Set<string>>(() => new Set(initial?.actions ?? []));
    const [customAction, setCustomAction] = useState("");
    const [errors, setErrors] = useState<Errors>({});
+   const [processing, setProcessing] = useState(false);
 
    const isOpen = open ?? internalOpen;
    const setOpen = (value: boolean) => {
@@ -94,8 +96,19 @@ export function ResourceFormDialog({ initial, existingResources, trigger, open, 
       }
       if (selected.size === 0) next.actions = "Pilih minimal satu action";
       if (next.resource || next.actions) return setErrors(next);
-      onSubmit({ resource, actions: sortActions(selected) });
-      setOpen(false);
+      setProcessing(true);
+      onSubmit({ resource, actions: sortActions(selected) }, {
+         close: () => {
+            setProcessing(false);
+            setOpen(false);
+         },
+         // Error server untuk "actions.N" ditampilkan di bawah daftar action
+         setErrors: (server) => {
+            setProcessing(false);
+            const actionsError = Object.entries(server).find(([key]) => key.startsWith("actions"))?.[1];
+            setErrors({ resource: server.resource, actions: actionsError });
+         },
+      });
    };
 
    return (
@@ -175,7 +188,7 @@ export function ResourceFormDialog({ initial, existingResources, trigger, open, 
                      <DialogClose asChild>
                         <Button type="button" variant="outline">Batal</Button>
                      </DialogClose>
-                     <Button type="submit">{submitLabel}</Button>
+                     <Button type="submit" disabled={processing}>{submitLabel}</Button>
                   </DialogFooter>
                </FieldGroup>
             </form>

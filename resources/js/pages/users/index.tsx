@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "@inertiajs/react";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -7,40 +8,40 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { mockRoles, mockUserRoles, mockUsers, type User, type UserRole } from "@/data/rbac";
 import AppMainLayout from "@/layouts/app/app-main-layout";
+import type { Role, SubmitHelpers, User } from "@/types/rbac";
 import { UserFormDialog, type UserFormValues } from "./components/user-form-dialog";
 
-const nextId = (rows: { id: number }[]) => rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
+type PageProps = {
+   users: User[];
+   roles: Role[];
+};
 
-export default function Page() {
-   // Sementara di state lokal (hilang saat refresh) sampai endpoint users & user_roles tersedia.
-   // Password tidak disimpan di sini; nanti dikirim ke backend untuk di-hash.
-   const [users, setUsers] = useState<User[]>(mockUsers);
-   const [userRoles, setUserRoles] = useState<UserRole[]>(mockUserRoles);
+// Bentuk body request sesuai App\Http\Requests\Rbac\UserRequest
+const toPayload = ({ name, email, password, roleIds }: UserFormValues) => ({
+   name,
+   email,
+   password: password ?? "",
+   role_ids: roleIds,
+});
+
+const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
+   preserveScroll: true,
+   onSuccess: close,
+   onError: setErrors,
+});
+
+export default function Page({ users, roles }: PageProps) {
    const [editing, setEditing] = useState<User | null>(null);
    const [deleting, setDeleting] = useState<User | null>(null);
 
-   const roles = mockRoles;
-   const roleIdsOf = (userId: number) => userRoles.filter((row) => row.user_id === userId).map((row) => row.role_id);
-   const toUserRoles = (userId: number, roleIds: number[]) => roleIds.map((roleId) => ({ user_id: userId, role_id: roleId }));
+   const createUser = (values: UserFormValues, helpers: SubmitHelpers) =>
+      router.post(route("users.store"), toPayload(values), submitOptions(helpers));
 
-   const createUser = ({ name, email, roleIds }: UserFormValues) => {
-      const id = nextId(users);
-      setUsers((current) => [...current, { id, name, email, created_at: new Date().toISOString() }]);
-      setUserRoles((current) => [...current, ...toUserRoles(id, roleIds)]);
-   };
+   const updateUser = (user: User, values: UserFormValues, helpers: SubmitHelpers) =>
+      router.put(route("users.update", user.id), toPayload(values), submitOptions(helpers));
 
-   const updateUser = (userId: number, { name, email, roleIds }: UserFormValues) => {
-      setUsers((current) => current.map((user) => (user.id === userId ? { ...user, name, email } : user)));
-      setUserRoles((current) => [...current.filter((row) => row.user_id !== userId), ...toUserRoles(userId, roleIds)]);
-   };
-
-   // Hapus user beserta baris user_roles-nya
-   const deleteUser = (userId: number) => {
-      setUsers((current) => current.filter((user) => user.id !== userId));
-      setUserRoles((current) => current.filter((row) => row.user_id !== userId));
-   };
+   const deleteUser = (user: User) => router.delete(route("users.destroy", user.id), { preserveScroll: true });
 
    return (
       <AppMainLayout>
@@ -82,28 +83,27 @@ export default function Page() {
                            <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Belum ada user</TableCell>
                         </TableRow>
                      )}
-                     {users.map((user) => {
-                        const roleIds = roleIdsOf(user.id);
-                        return (
-                           <TableRow key={user.id}>
-                              <TableCell className="font-medium">{user.name}</TableCell>
-                              <TableCell>{user.email}</TableCell>
-                              <TableCell>
-                                 <div className="flex flex-wrap gap-1">
-                                    {roles
-                                       .filter((role) => roleIds.includes(role.id))
-                                       .map((role) => (
-                                          <Badge key={role.id} variant="secondary">{role.name}</Badge>
-                                       ))}
-                                 </div>
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap">{format(new Date(user.created_at), "dd/MM/yyyy HH:mm:ss")}</TableCell>
-                              <TableCell className="text-right">
-                                 <RowActionsMenu label={user.name} onEdit={() => setEditing(user)} onDelete={() => setDeleting(user)} />
-                              </TableCell>
-                           </TableRow>
-                        );
-                     })}
+                     {users.map((user) => (
+                        <TableRow key={user.id}>
+                           <TableCell className="font-medium">{user.name}</TableCell>
+                           <TableCell>{user.email}</TableCell>
+                           <TableCell>
+                              <div className="flex flex-wrap gap-1">
+                                 {roles
+                                    .filter((role) => user.role_ids.includes(role.id))
+                                    .map((role) => (
+                                       <Badge key={role.id} variant="secondary">{role.name}</Badge>
+                                    ))}
+                              </div>
+                           </TableCell>
+                           <TableCell className="whitespace-nowrap">
+                              {user.created_at ? format(new Date(user.created_at), "dd/MM/yyyy HH:mm:ss") : "-"}
+                           </TableCell>
+                           <TableCell className="text-right">
+                              <RowActionsMenu label={user.name} onEdit={() => setEditing(user)} onDelete={() => setDeleting(user)} />
+                           </TableCell>
+                        </TableRow>
+                     ))}
                   </TableBody>
                </Table>
             </CardContent>
@@ -114,13 +114,13 @@ export default function Page() {
                key={editing.id}
                open
                onOpenChange={(open) => !open && setEditing(null)}
-               user={{ ...editing, roleIds: roleIdsOf(editing.id) }}
+               user={editing}
                users={users}
                roles={roles}
                title="Edit User"
                description="Ubah data akun dan role user"
                submitLabel="Simpan"
-               onSubmit={(values) => updateUser(editing.id, values)}
+               onSubmit={(values, helpers) => updateUser(editing, values, helpers)}
             />
          )}
          <ConfirmDialog
@@ -130,7 +130,7 @@ export default function Page() {
             description={`Akun ${deleting?.name} (${deleting?.email}) akan dihapus beserta role-nya. Aksi ini tidak dapat diurungkan.`}
             confirmLabel="Hapus"
             destructive
-            onConfirm={() => deleting && deleteUser(deleting.id)}
+            onConfirm={() => deleting && deleteUser(deleting)}
          />
       </AppMainLayout>
    );

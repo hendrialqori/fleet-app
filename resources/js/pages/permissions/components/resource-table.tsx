@@ -4,11 +4,12 @@ import { RowActionsMenu } from "@/components/row-actions-menu";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ResourceFormDialog, type ResourceFormValues } from "./resource-form-dialog";
+import type { SubmitHelpers } from "@/types/rbac";
 import { getResources, sortActions, type PermissionRow } from "./types";
 
 type ResourceTableProps = {
    permissions: PermissionRow[];
-   onUpdate: (previous: string, values: ResourceFormValues) => void;
+   onUpdate: (previous: string, values: ResourceFormValues, helpers: SubmitHelpers) => void;
    onDelete: (resource: string) => void;
 };
 
@@ -62,7 +63,7 @@ export function ResourceTable({ permissions, onUpdate, onDelete }: ResourceTable
                title="Edit Resource"
                description="Ubah nama resource dan action yang tersedia"
                submitLabel="Simpan"
-               onSubmit={(values) => onUpdate(editing, values)}
+               onSubmit={(values, helpers) => onUpdate(editing, values, helpers)}
             />
          )}
          <ConfirmDialog

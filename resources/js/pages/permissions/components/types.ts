@@ -1,6 +1,6 @@
-import type { PermissionRow } from "@/data/rbac";
+import type { PermissionRow } from "@/types/rbac";
 
-export type { PermissionRow, Role, RolePermission } from "@/data/rbac";
+export type { PermissionRow, Role, RolePermission } from "@/types/rbac";
 
 // Action bawaan yang selalu ditawarkan di form resource; action lain bisa ditambahkan manual
 export const DEFAULT_ACTIONS = ["create", "read", "update", "delete"];

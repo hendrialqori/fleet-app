@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { Role, User } from "@/data/rbac";
+import type { Role, SubmitHelpers, User } from "@/types/rbac";
 
 export type UserFormValues = {
    name: string;
@@ -26,7 +26,7 @@ export type UserFormValues = {
 
 type UserFormDialogProps = {
    // Diisi saat edit; kosong saat tambah
-   user?: User & { roleIds: number[] };
+   user?: User;
    users: User[];
    roles: Role[];
    // Pakai trigger (tombol pembuka) atau kendalikan dari luar lewat open/onOpenChange
@@ -36,7 +36,7 @@ type UserFormDialogProps = {
    title: string;
    description: string;
    submitLabel: string;
-   onSubmit: (values: UserFormValues) => void;
+   onSubmit: (values: UserFormValues, helpers: SubmitHelpers) => void;
 };
 
 type Errors = Partial<Record<"name" | "email" | "password" | "roles", string>>;
@@ -51,8 +51,9 @@ export function UserFormDialog({ user, users, roles, trigger, open, onOpenChange
    const [name, setName] = useState(user?.name ?? "");
    const [email, setEmail] = useState(user?.email ?? "");
    const [password, setPassword] = useState("");
-   const [roleIds, setRoleIds] = useState<Set<number>>(() => new Set(user?.roleIds ?? []));
+   const [roleIds, setRoleIds] = useState<Set<number>>(() => new Set(user?.role_ids ?? []));
    const [errors, setErrors] = useState<Errors>({});
+   const [processing, setProcessing] = useState(false);
 
    const isOpen = open ?? internalOpen;
    const setOpen = (value: boolean) => {
@@ -66,7 +67,7 @@ export function UserFormDialog({ user, users, roles, trigger, open, onOpenChange
          setName(user?.name ?? "");
          setEmail(user?.email ?? "");
          setPassword("");
-         setRoleIds(new Set(user?.roleIds ?? []));
+         setRoleIds(new Set(user?.role_ids ?? []));
          setErrors({});
       }
    };
@@ -99,8 +100,19 @@ export function UserFormDialog({ user, users, roles, trigger, open, onOpenChange
       if (roleIds.size === 0) next.roles = "Pilih minimal satu role";
 
       if (Object.values(next).some(Boolean)) return setErrors(next);
-      onSubmit({ name: trimmedName, email: trimmedEmail, password: password || null, roleIds: [...roleIds] });
-      setOpen(false);
+      setProcessing(true);
+      onSubmit({ name: trimmedName, email: trimmedEmail, password: password || null, roleIds: [...roleIds] }, {
+         close: () => {
+            setProcessing(false);
+            setOpen(false);
+         },
+         // Error "role_ids" / "role_ids.N" dari server ditampilkan di bawah pilihan role
+         setErrors: (server) => {
+            setProcessing(false);
+            const rolesError = Object.entries(server).find(([key]) => key.startsWith("role_ids"))?.[1];
+            setErrors({ name: server.name, email: server.email, password: server.password, roles: rolesError });
+         },
+      });
    };
 
    return (
@@ -178,7 +190,7 @@ export function UserFormDialog({ user, users, roles, trigger, open, onOpenChange
                      <DialogClose asChild>
                         <Button type="button" variant="outline">Batal</Button>
                      </DialogClose>
-                     <Button type="submit">{submitLabel}</Button>
+                     <Button type="submit" disabled={processing}>{submitLabel}</Button>
                   </DialogFooter>
                </FieldGroup>
             </form>

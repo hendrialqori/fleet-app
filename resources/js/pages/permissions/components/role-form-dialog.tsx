@@ -13,7 +13,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Role } from "./types";
+import type { Role, SubmitHelpers } from "@/types/rbac";
 import { IDENTIFIER_HINT, validateIdentifier } from "./validation";
 
 export type RoleFormValues = {
@@ -29,7 +29,7 @@ type RoleFormDialogProps = {
    title: string;
    description: string;
    submitLabel: string;
-   onSubmit: (values: RoleFormValues) => void;
+   onSubmit: (values: RoleFormValues, helpers: SubmitHelpers) => void;
 };
 
 export function RoleFormDialog({ role, roles, trigger, title, description, submitLabel, onSubmit }: RoleFormDialogProps) {
@@ -37,6 +37,7 @@ export function RoleFormDialog({ role, roles, trigger, title, description, submi
    const [name, setName] = useState("");
    const [roleDescription, setRoleDescription] = useState("");
    const [error, setError] = useState<string | null>(null);
+   const [processing, setProcessing] = useState(false);
 
    // Isi form dengan data role setiap kali dialog dibuka
    const handleOpenChange = (value: boolean) => {
@@ -53,8 +54,17 @@ export function RoleFormDialog({ role, roles, trigger, title, description, submi
       const invalid = validateIdentifier(name, "Nama role");
       if (invalid) return setError(invalid);
       if (roles.some((item) => item.id !== role?.id && item.name === name)) return setError("Nama role sudah dipakai");
-      onSubmit({ name, description: roleDescription.trim() });
-      setOpen(false);
+      setProcessing(true);
+      onSubmit({ name, description: roleDescription.trim() }, {
+         close: () => {
+            setProcessing(false);
+            setOpen(false);
+         },
+         setErrors: (errors) => {
+            setProcessing(false);
+            setError(errors.name ?? Object.values(errors)[0] ?? null);
+         },
+      });
    };
 
    return (
@@ -95,7 +105,7 @@ export function RoleFormDialog({ role, roles, trigger, title, description, submi
                      <DialogClose asChild>
                         <Button type="button" variant="outline">Batal</Button>
                      </DialogClose>
-                     <Button type="submit">{submitLabel}</Button>
+                     <Button type="submit" disabled={processing}>{submitLabel}</Button>
                   </DialogFooter>
                </FieldGroup>
             </form>
