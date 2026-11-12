@@ -5,6 +5,7 @@ use App\Http\Controllers\Rbac\PermissionResourceController;
 use App\Http\Controllers\Rbac\RoleController;
 use App\Http\Controllers\Rbac\RolePermissionController;
 use App\Http\Controllers\Rbac\UserController;
+use App\Http\Controllers\Rbac\UserVerificationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -39,6 +40,8 @@ Route::get('driver', function () {
 // Hak Akses: user, role, resource & role_permissions
 // TODO: bungkus dengan middleware auth + permission (mis. can:user:create) setelah login tersambung
 Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+Route::post('users/{user}/verification', [UserVerificationController::class, 'store'])->name('users.verification.store');
+Route::delete('users/{user}/verification', [UserVerificationController::class, 'destroy'])->name('users.verification.destroy');
 
 Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
 Route::resource('roles', RoleController::class)->only(['store', 'update']);

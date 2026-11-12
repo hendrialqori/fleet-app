@@ -20,11 +20,12 @@ class UserController extends Controller
     {
         $users = User::with('roles:id')
             ->orderBy('name')
-            ->get(['id', 'name', 'email', 'created_at'])
+            ->get(['id', 'name', 'email', 'email_verified_at', 'created_at'])
             ->map(fn (User $user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'created_at' => $user->created_at?->toIso8601String(),
                 'role_ids' => $user->roles->pluck('id'),
             ]);

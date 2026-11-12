@@ -25,6 +25,20 @@ test('user list shows users with their role ids and all roles', function () {
             ->has('roles', 2));
 });
 
+test('user list shows when each user was verified, or null when not yet active', function () {
+    User::factory()->create(['name' => 'Aktif', 'email_verified_at' => '2026-11-01 08:00:00']);
+    User::factory()->unverified()->create(['name' => 'Baru']);
+
+    $this->get('/users')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('users', false)
+            ->where('users.0.name', 'Aktif')
+            ->where('users.0.email_verified_at', fn (string $value) => str_starts_with($value, '2026-11-01T08:00:00'))
+            ->where('users.1.name', 'Baru')
+            ->where('users.1.email_verified_at', null));
+});
+
 test('a user can be created with a hashed password and roles', function () {
     $this->post('/users', [
         'name' => 'Dewi',
@@ -110,4 +124,28 @@ test('deleting a user also removes their roles', function () {
 
     expect(User::find($user->id))->toBeNull();
     expect(DB::table('user_roles')->where('user_id', $user->id)->exists())->toBeFalse();
+});
+
+test('an unverified user can be verified by an admin', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->post("/users/{$user->id}/verification")->assertRedirect('/users');
+
+    expect($user->fresh()->email_verified_at)->not->toBeNull();
+});
+
+test('verifying an already verified user keeps the original verification date', function () {
+    $user = User::factory()->create(['email_verified_at' => '2026-11-01 08:00:00']);
+
+    $this->post("/users/{$user->id}/verification")->assertRedirect('/users');
+
+    expect($user->fresh()->email_verified_at->toDateTimeString())->toBe('2026-11-01 08:00:00');
+});
+
+test('a verified user can be deactivated', function () {
+    $user = User::factory()->create();
+
+    $this->delete("/users/{$user->id}/verification")->assertRedirect('/users');
+
+    expect($user->fresh()->email_verified_at)->toBeNull();
 });

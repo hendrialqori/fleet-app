@@ -4,6 +4,7 @@ export type User = {
    id: number;
    name: string;
    email: string;
+   email_verified_at: string | null; // ISO datetime; null = belum aktif
    created_at: string | null; // ISO datetime
    role_ids: number[];
 };
