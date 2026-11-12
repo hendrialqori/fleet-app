@@ -3,15 +3,23 @@ import { EllipsisVertical, Pencil, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+export type RowAction = {
+   label: string;
+   icon: React.ReactNode;
+   onClick: () => void;
+};
+
 type RowActionsMenuProps = {
    label: string;
+   // Aksi tambahan yang tampil di atas Edit / Hapus
+   actions?: RowAction[];
    onEdit: () => void;
    onDelete: () => void;
 };
 
 // Menu aksi baris tabel (titik tiga -> Edit / Hapus), mengikuti gaya halaman Driver.
 // Popover ditutup dulu sebelum aksi dijalankan agar dialog yang dibuka tidak tertumpuk popover.
-export function RowActionsMenu({ label, onEdit, onDelete }: RowActionsMenuProps) {
+export function RowActionsMenu({ label, actions = [], onEdit, onDelete }: RowActionsMenuProps) {
    const [open, setOpen] = useState(false);
 
    const run = (action: () => void) => () => {
@@ -26,7 +34,13 @@ export function RowActionsMenu({ label, onEdit, onDelete }: RowActionsMenuProps)
                <EllipsisVertical />
             </Button>
          </PopoverTrigger>
-         <PopoverContent className="w-25 p-1 gap-1" align="end">
+         <PopoverContent className="w-auto min-w-25 p-1 gap-1" align="end">
+            {actions.map((action) => (
+               <Button key={action.label} variant="outline" className="justify-start" size="sm" onClick={run(action.onClick)}>
+                  {action.icon}
+                  {action.label}
+               </Button>
+            ))}
             <Button variant="outline" className="justify-start" size="sm" onClick={run(onEdit)}>
                <Pencil />
                Edit
