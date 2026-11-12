@@ -1,18 +1,22 @@
 import { useMemo, useState } from "react";
-import { router } from "@inertiajs/react";
-import { Pencil, Plus, RotateCcw, Save } from "lucide-react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Plus, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDialogState } from "@/hooks/use-dialog-state";
 import AppMainLayout from "@/layouts/app/app-main-layout";
-import type { PermissionRow, Role, RolePermission, SubmitHelpers } from "@/types/rbac";
+import type { PermissionRow, Role, RolePermission } from "@/types/rbac";
+import { CreateResourceDialog } from "./components/create-resource-dialog";
+import { CreateRoleDialog } from "./components/create-role-dialog";
+import { DeleteResourceDialog } from "./components/delete-resource-dialog";
+import { EditResourceDialog } from "./components/edit-resource-dialog";
+import { EditRoleDialog } from "./components/edit-role-dialog";
 import { PermissionMatrix } from "./components/permission-matrix";
-import { ResourceFormDialog, type ResourceFormValues } from "./components/resource-form-dialog";
+import { ResetRolePermissionsDialog } from "./components/reset-role-permissions-dialog";
 import { ResourceTable } from "./components/resource-table";
-import { RoleFormDialog, type RoleFormValues } from "./components/role-form-dialog";
 import { RoleList } from "./components/role-list";
-import { getResources } from "./components/types";
+import { SaveRolePermissionsDialog } from "./components/save-role-permissions-dialog";
+import type { ResourceFormValues } from "./schema/resource";
 
 type PageProps = {
    roles: Role[];
@@ -24,16 +28,19 @@ const EMPTY = new Set<number>();
 
 const isSameSet = (a: ReadonlySet<number>, b: ReadonlySet<number>) => a.size === b.size && [...a].every((item) => b.has(item));
 
-// preserveState menjaga role terpilih & centang yang belum disimpan setelah request selesai
-const visitOptions = { preserveScroll: true, preserveState: true };
-
-const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({ ...visitOptions, onSuccess: close, onError: setErrors });
-
 export default function Page({ roles, permissions, rolePermissions }: PageProps) {
    // Centang yang belum disimpan per role; role tanpa draft memakai data dari server
    const [drafts, setDrafts] = useState<Record<number, Set<number>>>({});
    const [selectedId, setSelectedId] = useState<number | null>(roles[0]?.id ?? null);
-   const [confirm, setConfirm] = useState<"reset" | "save" | null>(null);
+
+   // Satu state per aksi agar mudah ditelusuri
+   const createRoleDialog = useDialogState<null>();
+   const editRoleDialog = useDialogState<Role>();
+   const saveDialog = useDialogState<Role>();
+   const resetDialog = useDialogState<Role>();
+   const createResourceDialog = useDialogState<null>();
+   const editResourceDialog = useDialogState<ResourceFormValues>();
+   const deleteResourceDialog = useDialogState<string>();
 
    const saved = useMemo(() => {
       const map: Record<number, Set<number>> = {};
@@ -53,6 +60,8 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
    const isDirty = (roleId: number) => !isSameSet(draftOf(roleId), savedOf(roleId));
    const dirty = role ? isDirty(role.id) : false;
 
+   const updateDraft = (value: Set<number>) => role && setDrafts((current) => ({ ...current, [role.id]: value }));
+
    const clearDraft = (roleId: number) =>
       setDrafts((current) => {
          const next = { ...current };
@@ -60,58 +69,11 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
          return next;
       });
 
-   // ===== Role =====
-
-   const updateDraft = (value: Set<number>) => role && setDrafts((current) => ({ ...current, [role.id]: value }));
-
-   const saveDraft = () => {
-      if (!role) return;
-      router.put(
-         route("roles.permissions.update", role.id),
-         { permission_ids: [...draftOf(role.id)] },
-         { ...visitOptions, onSuccess: () => clearDraft(role.id) }
-      );
-   };
-
-   // Role baru langsung dipilih setelah tersimpan agar permission-nya bisa dicentang
-   const createRole = (values: RoleFormValues, { close, setErrors }: SubmitHelpers) =>
-      router.post(route("roles.store"), values, {
-         ...visitOptions,
-         onSuccess: (page) => {
-            close();
-            const created = (page.props.roles as Role[]).find((item) => item.name === values.name);
-            if (created) setSelectedId(created.id);
-         },
-         onError: setErrors,
-      });
-
-   const updateRole = (values: RoleFormValues, helpers: SubmitHelpers) =>
-      role && router.put(route("roles.update", role.id), values, submitOptions(helpers));
-
-   // ===== Resource (baris tabel permissions) =====
-
-   const createResource = (values: ResourceFormValues, helpers: SubmitHelpers) =>
-      router.post(route("permission-resources.store"), values, submitOptions(helpers));
-
-   const updateResource = (previous: string, values: ResourceFormValues, helpers: SubmitHelpers) =>
-      router.put(route("permission-resources.update", previous), values, submitOptions(helpers));
-
-   const deleteResource = (resource: string) => router.delete(route("permission-resources.destroy", resource), visitOptions);
-
-   const createRoleDialog = (
-      <RoleFormDialog
-         roles={roles}
-         title="Tambah Role"
-         description="Buat role baru, lalu atur permission-nya di tabel permission"
-         submitLabel="Tambah"
-         onSubmit={createRole}
-         trigger={
-            <Button>
-               <Plus />
-               Tambah Role
-            </Button>
-         }
-      />
+   const createRoleButton = (
+      <Button onClick={() => createRoleDialog.open(null)}>
+         <Plus />
+         Tambah Role
+      </Button>
    );
 
    return (
@@ -133,51 +95,36 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                         <>
                            <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
                               <div className="flex flex-col gap-3">
-                                 {createRoleDialog}
-                                 <RoleList roles={roles} selectedId={role.id} isDirty={isDirty} onSelect={setSelectedId} />
+                                 {createRoleButton}
+                                 <RoleList roles={roles} selectedId={role.id} isDirty={isDirty} onSelect={setSelectedId} onEdit={editRoleDialog.open} />
                               </div>
                               <div className="flex min-w-0 flex-col gap-2">
-                                 <div className="flex items-start justify-between gap-4">
-                                    <div>
-                                       <h2 className="font-medium">{role.name}</h2>
-                                       {role.description && <p className="text-sm text-muted-foreground">{role.description}</p>}
-                                    </div>
-                                    <RoleFormDialog
-                                       role={role}
-                                       roles={roles}
-                                       title="Edit Role"
-                                       description="Ubah nama dan deskripsi role"
-                                       submitLabel="Simpan"
-                                       onSubmit={updateRole}
-                                       trigger={
-                                          <Button variant="outline" size="sm">
-                                             <Pencil />
-                                             Edit
-                                          </Button>
-                                       }
-                                    />
+                                 <div>
+                                    <h2 className="font-medium">{role.name}</h2>
+                                    {role.description && <p className="text-sm text-muted-foreground">{role.description}</p>}
                                  </div>
                                  <PermissionMatrix permissions={permissions} value={draftOf(role.id)} onChange={updateDraft} />
+                                 {/* Aksi untuk centang matrix, tepat di bawah tabelnya */}
+                                 <div className="flex items-center justify-between gap-4 pt-2">
+                                    <div className="flex items-center gap-4">
+                                       <Button variant="outline" disabled={!dirty} onClick={() => resetDialog.open(role)}>
+                                          <RotateCcw />
+                                          Reset
+                                       </Button>
+                                       {dirty && <p className="text-sm text-muted-foreground">Ada perubahan yang belum disimpan</p>}
+                                    </div>
+                                    <Button disabled={!dirty} onClick={() => saveDialog.open(role)}>
+                                       <Save />
+                                       Simpan
+                                    </Button>
+                                 </div>
                               </div>
-                           </div>
-                           <div className="flex items-center justify-between gap-4 border-t pt-4">
-                              <div className="flex items-center gap-4">
-                                 <Button variant="outline" disabled={!dirty} onClick={() => setConfirm("reset")}>
-                                    <RotateCcw />
-                                    Reset
-                                 </Button>
-                                 {dirty && <p className="text-sm text-muted-foreground">Ada perubahan yang belum disimpan</p>}
-                              </div>
-                              <Button disabled={!dirty} onClick={() => setConfirm("save")}>
-                                 <Save />
-                                 Simpan
-                              </Button>
                            </div>
                         </>
                      ) : (
                         <div className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm text-muted-foreground">
                            Belum ada role.
-                           {createRoleDialog}
+                           {createRoleButton}
                         </div>
                      )}
                   </TabsContent>
@@ -187,46 +134,70 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                         <p className="text-sm text-muted-foreground">
                            Setiap action pada resource menjadi satu permission, contoh <code className="font-mono">driver:create</code>
                         </p>
-                        <ResourceFormDialog
-                           existingResources={getResources(permissions)}
-                           title="Tambah Resource"
-                           description="Buat resource (halaman) beserta action yang tersedia"
-                           submitLabel="Tambah"
-                           onSubmit={createResource}
-                           trigger={
-                              <Button>
-                                 <Plus />
-                                 Tambah Resource
-                              </Button>
-                           }
-                        />
+                        <Button onClick={() => createResourceDialog.open(null)}>
+                           <Plus />
+                           Tambah Resource
+                        </Button>
                      </div>
-                     <ResourceTable permissions={permissions} onUpdate={updateResource} onDelete={deleteResource} />
+                     <ResourceTable permissions={permissions} onEdit={editResourceDialog.open} onDelete={deleteResourceDialog.open} />
                   </TabsContent>
                </Tabs>
             </CardContent>
          </Card>
 
-         {role && (
-            <>
-               <ConfirmDialog
-                  open={confirm === "reset"}
-                  onOpenChange={(open) => setConfirm(open ? "reset" : null)}
-                  title="Reset perubahan?"
-                  description={`Perubahan permission role ${role.name} yang belum disimpan akan dibatalkan.`}
-                  confirmLabel="Reset"
-                  destructive
-                  onConfirm={() => clearDraft(role.id)}
-               />
-               <ConfirmDialog
-                  open={confirm === "save"}
-                  onOpenChange={(open) => setConfirm(open ? "save" : null)}
-                  title="Simpan permission?"
-                  description={`Permission role ${role.name} akan diperbarui. User dengan role ini akan mengikuti hak akses yang baru.`}
-                  confirmLabel="Simpan"
-                  onConfirm={saveDraft}
-               />
-            </>
+         {/* ===== Dialog role ===== */}
+         <CreateRoleDialog
+            key={`create-role-${createRoleDialog.key}`}
+            open={createRoleDialog.isOpen}
+            onOpenChange={createRoleDialog.onOpenChange}
+            onCreated={(created) => setSelectedId(created.id)}
+         />
+         {editRoleDialog.data && (
+            <EditRoleDialog
+               key={`edit-role-${editRoleDialog.key}`}
+               role={editRoleDialog.data}
+               open={editRoleDialog.isOpen}
+               onOpenChange={editRoleDialog.onOpenChange}
+            />
+         )}
+         {saveDialog.data && (
+            <SaveRolePermissionsDialog
+               role={saveDialog.data}
+               permissionIds={[...draftOf(saveDialog.data.id)]}
+               open={saveDialog.isOpen}
+               onOpenChange={saveDialog.onOpenChange}
+               onSaved={() => saveDialog.data && clearDraft(saveDialog.data.id)}
+            />
+         )}
+         {resetDialog.data && (
+            <ResetRolePermissionsDialog
+               role={resetDialog.data}
+               open={resetDialog.isOpen}
+               onOpenChange={resetDialog.onOpenChange}
+               onReset={() => resetDialog.data && clearDraft(resetDialog.data.id)}
+            />
+         )}
+
+         {/* ===== Dialog resource ===== */}
+         <CreateResourceDialog
+            key={`create-resource-${createResourceDialog.key}`}
+            open={createResourceDialog.isOpen}
+            onOpenChange={createResourceDialog.onOpenChange}
+         />
+         {editResourceDialog.data && (
+            <EditResourceDialog
+               key={`edit-resource-${editResourceDialog.key}`}
+               resource={editResourceDialog.data}
+               open={editResourceDialog.isOpen}
+               onOpenChange={editResourceDialog.onOpenChange}
+            />
+         )}
+         {deleteResourceDialog.data && (
+            <DeleteResourceDialog
+               resource={deleteResourceDialog.data}
+               open={deleteResourceDialog.isOpen}
+               onOpenChange={deleteResourceDialog.onOpenChange}
+            />
          )}
       </AppMainLayout>
    );
