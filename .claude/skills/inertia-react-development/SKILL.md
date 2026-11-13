@@ -110,6 +110,7 @@ export default function CreateUser() {
 
     function submit(e) {
         e.preventDefault()
+
         post('/users', {
             onSuccess: () => reset('password'),
         })
@@ -255,6 +256,89 @@ export default function UsersList({ users }) {
 }
 ```
 
+## Code Style
+
+These rules keep AI-written code easy to read. Apply them to every new or edited React/TypeScript file.
+
+### Separate Logic Blocks with a Blank Line
+
+Inside logic functions (event handlers, custom hooks, helpers in `lib/`, functions defined in a component body), put one blank line between each step that has a different purpose, such as:
+
+1. Guard or validation (`if (...) return`)
+2. Preparing data (building a payload, deriving values)
+3. Updating state
+4. Sending a request or calling a side effect
+5. The final `return`
+
+Rules:
+
+- Lines that belong to the same step stay together with no blank line between them. Do not add a blank line after every line.
+- Put a blank line before the final `return` of a logic function, unless the whole function is only one or two lines.
+- This rule does **not** apply to JSX inside a component's `return (...)`. Write the markup as usual without extra blank lines added for this rule.
+
+<!-- Avoid: every step is packed together -->
+```react
+const handleSubmit = (values: UserFormValues, helpers: SubmitHelpers) => {
+    if (!allowPerm('user:create')) return;
+    const payload = toPayload(values);
+    const options = submitOptions(helpers);
+    setPending(true);
+    router.post(route('users.store'), payload, {
+        ...options,
+        onFinish: () => setPending(false),
+    });
+};
+```
+
+<!-- Prefer: guard, prepare data, update state, send request -->
+```react
+const handleSubmit = (values: UserFormValues, helpers: SubmitHelpers) => {
+    if (!allowPerm('user:create')) return;
+
+    const payload = toPayload(values);
+    const options = submitOptions(helpers);
+
+    setPending(true);
+
+    router.post(route('users.store'), payload, {
+        ...options,
+        onFinish: () => setPending(false),
+    });
+};
+```
+
+<!-- Custom hook: read data, then build the returned value -->
+```react
+export function usePermission() {
+    const { auth } = usePage<SharedData>().props;
+    const permissions = auth?.permissions;
+
+    return useMemo(
+        () => ({
+            permissions,
+            allowPerm: (required: PermissionKey) => allowPerm(permissions, required),
+        }),
+        [permissions],
+    );
+}
+```
+
+<!-- Not applied to render: JSX stays as usual -->
+```react
+return (
+    <AppMainLayout>
+        <Card>
+            <CardHeader>
+                <CardTitle>Daftar User</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <UserTable users={users} />
+            </CardContent>
+        </Card>
+    </AppMainLayout>
+);
+```
+
 ## Common Pitfalls
 
 - Using traditional `<a>` links instead of Inertia's `<Link>` component (breaks SPA behavior)
@@ -262,3 +346,4 @@ export default function UsersList({ users }) {
 - Not handling the `undefined` state of deferred props before data loads
 - Using `<form>` without preventing default submission (use `<Form>` component or `e.preventDefault()`)
 - Forgetting to check if `<Form>` component is available in your Inertia version
+- Writing logic functions as one dense block without blank lines between steps (see Code Style)
