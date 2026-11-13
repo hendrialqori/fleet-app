@@ -12,15 +12,10 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { GalleryVerticalEndIcon, ChartSpline, Database, ShieldCheck, ClipboardListIcon, Truck  } from "lucide-react"
+import { GalleryVerticalEndIcon, ChartSpline, Database, ShieldCheck, ClipboardListIcon } from "lucide-react"
 
 // This is sample data.
 const data = {
-  user: {
-    name: "Hendri Alqori",
-    email: "hendrialqori@pb1.co.id",
-    avatar: "/avatars/shadcn.jpg",
-  },
   teams: [
     {
       name: "Acme Inc",
@@ -127,7 +122,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

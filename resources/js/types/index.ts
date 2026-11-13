@@ -1,9 +1,16 @@
 import { LucideIcon } from 'lucide-react';
 
+// Dikirim App\Http\Middleware\HandleInertiaRequests; keduanya null untuk tamu
 export interface Auth {
-    user: User;
-    // Daftar permission user, contoh ["driver:create", "fleet:*"]; belum dikirim backend
-    permissions?: string[];
+    user: AuthUser | null;
+    // Daftar permission user, contoh ["driver:create", "driver:read"]
+    permissions: string[] | null;
+}
+
+export interface AuthUser {
+    id: number;
+    name: string;
+    email: string;
 }
 
 export interface BreadcrumbItem {
