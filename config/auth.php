@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Driver;
+use App\Models\User;
+
 return [
 
     /*
@@ -40,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Aplikasi PWA driver: token JWT di header Authorization (didaftarkan di AppServiceProvider)
+        'driver' => [
+            'driver' => 'driver-jwt',
+            'provider' => 'drivers',
+        ],
     ],
 
     /*
@@ -62,7 +71,12 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'drivers' => [
+            'driver' => 'eloquent',
+            'model' => Driver::class,
         ],
 
         // 'users' => [
