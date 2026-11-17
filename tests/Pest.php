@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /*
@@ -47,4 +48,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * File foto palsu bertipe image/jpeg; tidak memakai fake()->image() agar tidak butuh ekstensi GD.
+ */
+function fakePhoto(string $name, int $kilobytes = 100): UploadedFile
+{
+    return UploadedFile::fake()->create($name, $kilobytes, 'image/jpeg');
 }

@@ -62,7 +62,7 @@ const data = {
       ),
       items: [
          {
-          title: "Log Aktivitas Driver",
+          title: "Log Aktivitas Pengemudi",
           url: "/log-activity-driver",
         },
         {
@@ -83,12 +83,12 @@ const data = {
       ),
       items: [
         {
-          title: "Fleet",
-          url: "/fleet",
+          title: "Kendaraan",
+          url: "/vehicles",
         },
         {
-          title: "Driver",
-          url: "/driver",
+          title: "Pengemudi",
+          url: "/drivers",
         },
       ],
     },
