@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Driver\DriverController;
+use App\Http\Controllers\Driver\DriverVerificationController;
 use App\Http\Controllers\Rbac\PermissionController;
 use App\Http\Controllers\Rbac\PermissionResourceController;
 use App\Http\Controllers\Rbac\RoleController;
 use App\Http\Controllers\Rbac\RolePermissionController;
 use App\Http\Controllers\Rbac\UserController;
 use App\Http\Controllers\Rbac\UserVerificationController;
+use App\Http\Controllers\Vehicle\VehicleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -38,13 +41,11 @@ Route::middleware('auth')->group(function () {
         return Inertia::render('cartrack-monitoring');
     })->name('cartrack-monitoring');
 
-    Route::get('fleet', function () {
-        return Inertia::render('fleet');
-    })->name('fleet');
+    Route::resource('vehicles', VehicleController::class)->only(['index', 'store', 'update', 'destroy']);
 
-    Route::get('driver', function () {
-        return Inertia::render('driver');
-    })->name('driver');
+    Route::resource('drivers', DriverController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('drivers/{driver}/verification', [DriverVerificationController::class, 'store'])->name('drivers.verification.store');
+    Route::delete('drivers/{driver}/verification', [DriverVerificationController::class, 'destroy'])->name('drivers.verification.destroy');
 
     // Hak Akses: user, role, resource & role_permissions
     // TODO: tambahkan middleware permission per route (mis. can:user:create)

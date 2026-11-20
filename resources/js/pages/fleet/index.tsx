@@ -1,158 +1,159 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import AppMainLayout from "@/layouts/app/app-main-layout";
-import { EllipsisVertical, Pencil, Plus, Trash } from "lucide-react";
-import {
-   Table,
-   TableBody,
-   TableCell,
-   TableHead,
-   TableHeader,
-   TableRow,
-} from "@/components/ui/table"
-import {
-   Dialog,
-   DialogContent,
-   DialogDescription,
-   DialogFooter,
-   DialogHeader,
-   DialogTitle,
-   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Field, FieldGroup } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { DialogClose } from "@radix-ui/react-dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { router } from '@inertiajs/react';
+import { format } from 'date-fns';
+import { Plus, Truck } from 'lucide-react';
+import { useState } from 'react';
 
-const fleets = [
-   { noPolisi: "KB 8082 CG", merek: "Mitsubishi", model: "FE 71 N 4X2 MT", warna: "Kuning", keterangan: "Kondisi prima" },
-   { noPolisi: "KB 8546 YL", merek: "Toyota", model: "Dyna 110 ET", warna: "Merah", keterangan: "Servis rutin bulan depan" },
-   { noPolisi: "KB 8259 CE", merek: "Isuzu", model: "NMR 71", warna: "Putih", keterangan: "Operasional wilayah kota" },
-   { noPolisi: "KB 8238 YM", merek: "Mitsubishi", model: "FE 74 HD", warna: "Kuning", keterangan: "Muatan berat" },
-   { noPolisi: "KB 8240 YM", merek: "Hino", model: "135 HD", warna: "Hijau", keterangan: "Standby pool" },
-];
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { PhotoAvatar } from '@/components/photo-avatar';
+import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
+import { RowActionsMenu } from '@/components/row-actions-menu';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDialogState } from '@/hooks/use-dialog-state';
+import AppMainLayout from '@/layouts/app/app-main-layout';
+import type { SubmitHelpers } from '@/types/rbac';
+import type { Vehicle } from '@/types/vehicle';
+import { VehicleFormDialog } from './components/vehicle-form-dialog';
+import type { VehicleFormValues } from './schema/vehicle';
 
-export default function Page() {
-   return (
-      <AppMainLayout>
-         <Card>
-            <CardHeader>
-               <CardTitle>Fleet</CardTitle>
-               <CardDescription>Monitoring dan pengelolaan armada kendaraan</CardDescription>
-               <CardAction>
-                  <Dialog>
-                     <DialogTrigger asChild>
-                        <Button>
-                           <Plus />
-                           Tambah Fleet
+type PageProps = {
+    vehicles: Vehicle[];
+};
+
+// Bentuk body request sesuai App\Http\Requests\Vehicle\VehicleRequest (dikirim sebagai multipart karena ada file)
+const toPayload = ({ plateNumber, brandModel, photo, removePhoto }: VehicleFormValues) => ({
+    plate_number: plateNumber,
+    brand_model: brandModel,
+    ...(photo ? { photo } : {}),
+    remove_photo: removePhoto,
+});
+
+const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
+    preserveScroll: true,
+    forceFormData: true,
+    onSuccess: close,
+    onError: setErrors,
+});
+
+export default function Page({ vehicles }: PageProps) {
+    const formDialog = useDialogState<Vehicle>();
+    const deleteDialog = useDialogState<Vehicle>();
+    const photoDialog = useDialogState<Vehicle>();
+    const [deleting, setDeleting] = useState(false);
+
+    const saveVehicle = (values: VehicleFormValues, helpers: SubmitHelpers) => {
+        const vehicle = formDialog.data;
+        if (vehicle) {
+            // File tidak bisa dikirim lewat PUT multipart, jadi pakai POST + _method (method spoofing)
+            router.post(route('vehicles.update', vehicle.id), { ...toPayload(values), _method: 'put' }, submitOptions(helpers));
+        } else {
+            router.post(route('vehicles.store'), toPayload(values), submitOptions(helpers));
+        }
+    };
+
+    // Dialog konfirmasi tetap terbuka dengan spinner sampai request selesai
+    const deleteVehicle = (vehicle: Vehicle) =>
+        router.delete(route('vehicles.destroy', vehicle.id), {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                deleteDialog.close();
+            },
+        });
+
+    const pendingDelete = deleteDialog.data;
+
+    return (
+        <AppMainLayout>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Kendaraan</CardTitle>
+                    <CardDescription>Kelola data kendaraan armada</CardDescription>
+                    <CardAction>
+                        <Button onClick={() => formDialog.open(null)}>
+                            <Plus />
+                            Tambah Kendaraan
                         </Button>
-                     </DialogTrigger>
-                     <DialogContent>
-                        <DialogHeader>
-                           <DialogTitle>Tambah fleet</DialogTitle>
-                           <DialogDescription>Pastikan data yang anda masukan benar</DialogDescription>
-                        </DialogHeader>
-                        <form>
-                           <FieldGroup>
-                              <Field>
-                                 <Label htmlFor="foto">Foto</Label>
-                                 <Input id="foto" name="foto" placeholder="Masukan foto kendaraan" type="file" />
-                              </Field>
-                              <Field>
-                                 <Label htmlFor="nopol">Nomor Polisi</Label>
-                                 <Input id="nopol" name="nopol" />
-                              </Field>
-                              <Field>
-                                 <Label htmlFor="merek">Merek</Label>
-                                 <Input id="merek" name="merek" placeholder="Contoh: Mitsubishi" />
-                              </Field>
-                              <Field>
-                                 <Label htmlFor="model">Model</Label>
-                                 <Input id="model" name="model" placeholder="Contoh: FE 71 N 4X2 MT" />
-                              </Field>
-                              <Field>
-                                 <Label htmlFor="warna">Warna</Label>
-                                 <Input id="warna" name="warna" />
-                              </Field>
-                              <Field>
-                                 <Label htmlFor="keterangan">Keterangan</Label>
-                                 <Textarea id="keterangan" name="keterangan" />
-                              </Field>
-                              <DialogFooter>
-                                 <DialogClose asChild>
-                                    <Button variant="outline">Batal</Button>
-                                 </DialogClose>
-                                 <Button type="submit">Simpan</Button>
-                              </DialogFooter>
-                           </FieldGroup>
-                        </form>
-                     </DialogContent>
-                  </Dialog>
-               </CardAction>
-            </CardHeader>
-            <CardContent>
-               <Table>
-                  <TableHeader>
-                     <TableRow>
-                        <TableHead>Nomor Polisi</TableHead>
-                        <TableHead>Merek & Model</TableHead>
-                        <TableHead>Warna</TableHead>
-                        <TableHead>Keterangan</TableHead>
-                        <TableHead className="text-right pr-5">Aksi</TableHead>
-                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                     {fleets.map((fleet, index) => (
-                        <TableRow key={index}>
-                           <TableCell className="font-medium">{fleet.noPolisi}</TableCell>
-                           <TableCell>{fleet.merek} {fleet.model}</TableCell>
-                           <TableCell>{fleet.warna}</TableCell>
-                           <TableCell className="text-muted-foreground">{fleet.keterangan}</TableCell>
-                           <TableCell className="text-right">
-                              <Popover>
-                                 <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon">
-                                       <EllipsisVertical />
-                                    </Button>
-                                 </PopoverTrigger>
-                                 <PopoverContent className="w-25 p-1 gap-1" align="end">
-                                    <Button variant="outline" className="justify-start w-full" size="sm">
-                                       <Pencil />
-                                       Edit
-                                    </Button>
-                                    <Dialog>
-                                       <DialogTrigger asChild>
-                                          <Button variant="outline" className="justify-start w-full" size="sm">
-                                             <Trash />
-                                             Hapus
-                                          </Button>
-                                       </DialogTrigger>
-                                       <DialogContent>
-                                          <DialogHeader>
-                                             <DialogTitle>
-                                                Hapus fleet
-                                             </DialogTitle>
-                                             <DialogDescription>Aksi ini tidak dapat diundur</DialogDescription>
-                                          </DialogHeader>
-                                          <div className="flex justify-end gap-2">
-                                             <DialogClose asChild>
-                                                <Button variant="outline">Batal</Button>
-                                             </DialogClose>
-                                             <Button type="submit">Hapus</Button>
-                                          </div>
-                                       </DialogContent>
-                                    </Dialog>
-                                 </PopoverContent>
-                              </Popover>
-                           </TableCell>
-                        </TableRow>
-                     ))}
-                  </TableBody>
-               </Table>
-            </CardContent>
-         </Card>
-      </AppMainLayout>
-   )
+                    </CardAction>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Avatar</TableHead>
+                                <TableHead>Nomor Polisi</TableHead>
+                                <TableHead>Merek & Model</TableHead>
+                                <TableHead>Dibuat</TableHead>
+                                <TableHead className="pr-5 text-right">Aksi</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {vehicles.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-muted-foreground py-10 text-center">
+                                        Belum ada kendaraan
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {vehicles.map((vehicle) => (
+                                <TableRow key={vehicle.id}>
+                                    <TableCell>
+                                        <PhotoAvatar
+                                            src={vehicle.photo_url}
+                                            alt={`foto ${vehicle.plate_number}`}
+                                            fallback={<Truck className="size-1/2" />}
+                                            onPreview={() => photoDialog.open(vehicle)}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="font-medium whitespace-nowrap">{vehicle.plate_number}</TableCell>
+                                    <TableCell>{vehicle.brand_model}</TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {vehicle.created_at ? format(new Date(vehicle.created_at), 'dd/MM/yyyy HH:mm') : '-'}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <RowActionsMenu
+                                            label={vehicle.plate_number}
+                                            onEdit={() => formDialog.open(vehicle)}
+                                            onDelete={() => deleteDialog.open(vehicle)}
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+
+            <PhotoPreviewDialog
+                title={photoDialog.data?.plate_number ?? ''}
+                description={photoDialog.data?.brand_model}
+                src={photoDialog.data?.photo_url ?? null}
+                open={photoDialog.isOpen}
+                onOpenChange={photoDialog.onOpenChange}
+            />
+            <VehicleFormDialog
+                key={formDialog.key}
+                vehicle={formDialog.data}
+                open={formDialog.isOpen}
+                onOpenChange={formDialog.onOpenChange}
+                onSubmit={saveVehicle}
+            />
+            <ConfirmDialog
+                title="Hapus kendaraan?"
+                description={
+                    pendingDelete
+                        ? `Kendaraan ${pendingDelete.plate_number} (${pendingDelete.brand_model}) akan dihapus. Aksi ini tidak dapat diurungkan.`
+                        : ''
+                }
+                confirmLabel="Hapus"
+                destructive
+                open={deleteDialog.isOpen}
+                onOpenChange={deleteDialog.onOpenChange}
+                loading={deleting}
+                onConfirm={() => pendingDelete && deleteVehicle(pendingDelete)}
+            />
+        </AppMainLayout>
+    );
 }

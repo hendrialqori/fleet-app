@@ -32,11 +32,15 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 
 ## Structure
 
-- `routes/web.php`: all routes. Pages without a backend yet are rendered directly with an `Inertia::render(...)` closure.
+- `routes/web.php`: admin app routes (Inertia, session). Pages without a backend yet are rendered directly with an `Inertia::render(...)` closure.
+- `routes/api.php`: JSON API for the driver PWA under `/api/driver/*`, protected by `auth:driver`. Errors under `api/*` are always rendered as JSON (`bootstrap/app.php`).
+- Driver PWA auth: JWT (HS256, `firebase/php-jwt`) issued and read by `app/Support/DriverToken`; the `driver` guard (`driver-jwt`, registered in `AppServiceProvider`) reads the `Authorization: Bearer` token and rejects drivers that are not verified. Settings in `config/jwt.php` (`JWT_SECRET`, falls back to `APP_KEY`; `JWT_TTL` in minutes). Tokens are stateless, so there is no server-side logout or refresh.
 - `app/Http/Controllers/Auth/AuthenticatedSessionController` + `app/Http/Requests/Auth/LoginRequest`: session login (email + password against `users`; only users with `email_verified_at` set may sign in, rate-limited) and sign-out. `HandleInertiaRequests` shares `auth.user` (`id`, `name`, `email`) and `auth.permissions`.
+- `app/Http/Controllers/Driver/*` + `app/Http/Requests/Driver/*`: driver account CRUD and activation (`/drivers`, page `pages/driver`). Photos are stored on the `public` disk under `drivers/` (requires `php artisan storage:link`).
+- `app/Http/Controllers/Vehicle/*` + `app/Http/Requests/Vehicle/*`: vehicle CRUD (`/vehicles`, page `pages/fleet`). Plate numbers are normalized to `"KB 8082 CG"` form before validation (`VehicleRequest::prepareForValidation`, mirrored by `normalizePlate` in `pages/fleet/schema/vehicle.ts`) and are unique.
 - `app/Http/Controllers/Rbac/*`: users, roles, permission resources, role permissions, user verification.
 - `app/Http/Requests/Rbac/*`: Form Requests for validation.
-- `app/Models`: `User`, `Role`, `Permission`, with the `user_roles` and `role_permissions` pivot tables.
+- `app/Models`: `User`, `Role`, `Permission`, with the `user_roles` and `role_permissions` pivot tables. `Driver` is a separate authenticatable (login for the driver PWA, not the admin app); `verified_at` null means not active. Driver passwords are intentionally stored as plain text (no `hashed` cast), so driver login must compare them directly, not with `Hash::check`.
 - `resources/js/pages/<name>/index.tsx`: one folder per page. The resolver in `app.tsx` maps `Inertia::render('users')` to `pages/users/index.tsx`.
   - `pages/<name>/components/`: components specific to that page (create/edit/delete dialogs, tables, etc.)
   - `pages/<name>/schema/`: zod schemas for forms
@@ -66,6 +70,8 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 ### Frontend
 - Pages are exported as `export default function Page(props)` and wrapped in `AppMainLayout`.
 - Send requests with `router.post/put/delete(route('route.name'), payload, options)` using `preserveScroll: true`. Form fields use camelCase and are converted to snake_case in a `toPayload` function that matches the Form Request.
+- Optional photos (drivers, vehicles) use the shared `PhotoField` (form), `PhotoAvatar` (rounded-square thumbnail, click to preview) and `PhotoPreviewDialog` components, with `photoFileSchema` from `lib/photo.ts`. The backend stores them on the `public` disk under `<resource>/`, sends `photo_url`, accepts `photo` + `remove_photo`, and deletes the old file after saving.
+- File uploads send `forceFormData: true`; updates with a file use `router.post(route('x.update', id), { ...payload, _method: 'put' })` because PHP does not parse multipart PUT bodies.
 - zod schemas in `schema/` mirror the backend Form Request rules. Add a comment referencing the request class.
 - Dialog state uses `useDialogState<T>()`, and risky actions go through `ConfirmDialog`.
 - Client-side list filters go in a page hook (see `pages/users/hooks/use-user-filters.ts`, pure logic in `pages/users/lib/filters.ts`) and are stored in the URL query string with `window.history.replaceState(window.history.state, ...)` to keep Inertia's history state. Pass `preserveState: true` on actions so filters survive the reload.
@@ -82,8 +88,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 ## Unfinished work (check before changing related areas)
 
 - All routes except `sign-in` are behind the `auth` middleware, but there is no per-route permission middleware yet (see the TODO in `routes/web.php`). Permissions are only enforced in the UI via `usePermission()`.
-- The driver activity log, finding reports, Cartrack, fleet, and driver pages still use dummy data (`resources/js/data`).
-
+- The driver activity log, finding reports, and Cartrack pages still use dummy data (`resources/js/data`), including their vehicle and driver lists; they are not linked to the `vehicles` and `drivers` tables yet.
 ## Updating CLAUDE.md
 
 After finishing a task, check whether your changes made anything in this file inaccurate. If so, update the affected section in the same commit and mention the change in your final summary.

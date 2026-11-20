@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Driver\DriverLoginRequest;
+use App\Models\Driver;
+use App\Support\DriverToken;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Login aplikasi PWA driver dengan token JWT (header "Authorization: Bearer <token>").
+ */
+class DriverAuthController extends Controller
+{
+    public function login(DriverLoginRequest $request): JsonResponse
+    {
+        $driver = $request->authenticate();
+        ['token' => $token, 'expires_in' => $expiresIn] = DriverToken::issue($driver);
+
+        return response()->json([
+            'token' => $token,
+            'token_type' => 'Bearer',
+            'expires_in' => $expiresIn,
+            'driver' => $this->driverData($driver),
+        ]);
+    }
+
+    /**
+     * Data driver pemilik token.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json([
+            'driver' => $this->driverData($request->user('driver')),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function driverData(Driver $driver): array
+    {
+        return [
+            'id' => $driver->id,
+            'username' => $driver->username,
+            'fullname' => $driver->fullname,
+            'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
+        ];
+    }
+}
