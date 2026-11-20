@@ -39,9 +39,12 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 - `resources/js/pages/<name>/index.tsx`: one folder per page. The resolver in `app.tsx` maps `Inertia::render('users')` to `pages/users/index.tsx`.
   - `pages/<name>/components/`: components specific to that page (create/edit/delete dialogs, tables, etc.)
   - `pages/<name>/schema/`: zod schemas for forms
-- `resources/js/components/`: shared components (`confirm-dialog`, `row-actions-menu`, sidebar, etc.); `components/ui/` holds shadcn.
+  - `pages/<name>/hooks/`: hooks specific to that page (e.g. `use-user-filters`)
+  - `pages/<name>/lib/`: page logic without React (e.g. list filters)
+- `resources/js/components/`: shared components (`confirm-dialog`, `row-actions-menu`, `status-badge`, sidebar, etc.); `components/ui/` holds shadcn. Use `StatusBadge` (`tone`: success/warning/neutral) for status pills and plain shadcn `Badge` for other labels such as roles.
 - `resources/js/hooks/`: `use-permission`, `use-dialog-state`, `use-form-errors`, etc.
 - `resources/js/lib/permissions.ts`: permission checks without React.
+- `resources/js/lib/format.ts`: shared display helpers (`getInitials`, `formatRelative`, `formatDateTime`).
 - `resources/js/types/`: shared types (`index.ts`, `rbac.ts`).
 - `resources/js/data/`: temporary dummy data until backend endpoints exist.
 
@@ -64,6 +67,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 - Send requests with `router.post/put/delete(route('route.name'), payload, options)` using `preserveScroll: true`. Form fields use camelCase and are converted to snake_case in a `toPayload` function that matches the Form Request.
 - zod schemas in `schema/` mirror the backend Form Request rules. Add a comment referencing the request class.
 - Dialog state uses `useDialogState<T>()`, and risky actions go through `ConfirmDialog`.
+- Client-side list filters go in a page hook (see `pages/users/hooks/use-user-filters.ts`, pure logic in `pages/users/lib/filters.ts`) and are stored in the URL query string with `window.history.replaceState(window.history.state, ...)` to keep Inertia's history state. Pass `preserveState: true` on actions so filters survive the reload.
 - Imports use the `@/` alias (see `tsconfig.json`).
 
 ### General
