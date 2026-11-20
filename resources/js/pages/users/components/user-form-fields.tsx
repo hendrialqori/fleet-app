@@ -1,9 +1,9 @@
 import { PasswordInput } from "@/components/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Role } from "@/types/rbac";
-import { MIN_PASSWORD, type UserFormField } from "../schema/user";
+import { type UserFormField } from "../schema/user";
 import { PasswordStrengthMeter } from "./password-strength";
 
 export type UserFields = {
@@ -33,7 +33,7 @@ export function UserFormFields({ values, errors, roles, passwordPlaceholder, onC
    return (
       <>
          <Field data-invalid={!!errors.name}>
-            <FieldLabel htmlFor="user-name">Nama test</FieldLabel>
+            <FieldLabel htmlFor="user-name">Nama</FieldLabel>
             <Input
                id="user-name"
                placeholder="Contoh: Andi Saputra"

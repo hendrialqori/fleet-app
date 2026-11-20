@@ -42,9 +42,31 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
-            'auth' => [
-                'user' => $request->user(),
-            ],
+            'auth' => fn () => $this->auth($request),
         ]);
+    }
+
+    /**
+     * User yang sedang login (kolom terpilih saja) beserta permission-nya
+     * dalam bentuk "{resource}:{action}". Untuk tamu keduanya null.
+     *
+     * @return array{user: array<string, mixed>|null, permissions: list<string>|null}
+     */
+    private function auth(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return ['user' => null, 'permissions' => null];
+        }
+
+        return [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+            'permissions' => $user->permissionKeys(),
+        ];
     }
 }

@@ -6,9 +6,8 @@ export type PermissionKey = `${string}:${string}`;
 
 export const permissionKey = (resource: string, action: string): PermissionKey => `${resource}:${action}`;
 
-// TODO: ganti menjadi false setelah backend mengirim auth.permissions,
-// agar user tanpa data permission tidak mendapat akses apa pun
-const ALLOW_WHEN_UNKNOWN = true;
+// User tanpa data permission (mis. tamu) tidak mendapat akses apa pun
+const ALLOW_WHEN_UNKNOWN = false;
 
 /**
  * Cek apakah daftar permission user mengizinkan satu permission.

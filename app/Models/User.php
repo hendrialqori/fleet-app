@@ -3,13 +3,14 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -51,6 +52,22 @@ class User extends Authenticatable
 
     public function hasPermission(string $resource, string $action): bool
     {
-        return $this->roles()->whereHas('permissions', fn($q) => $q->where('resource', $resource)->where('action', $action))->exists();
+        return $this->roles()->whereHas('permissions', fn ($q) => $q->where('resource', $resource)->where('action', $action))->exists();
+    }
+
+    /**
+     * Semua permission dari role-role user, contoh ["driver:create", "driver:read"].
+     *
+     * @return list<string>
+     */
+    public function permissionKeys(): array
+    {
+        return Permission::query()
+            ->whereHas('roles.users', fn ($q) => $q->whereKey($this->getKey()))
+            ->orderBy('resource')
+            ->orderBy('action')
+            ->get(['resource', 'action'])
+            ->map(fn (Permission $permission) => "{$permission->resource}:{$permission->action}")
+            ->all();
     }
 }

@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    // User login tidak disimpan ke database agar tidak ikut terhitung di daftar user
+    $this->actingAs(User::factory()->make());
+
     $this->admin = Role::create(['name' => 'admin-fleet']);
     $this->viewer = Role::create(['name' => 'supervisor']);
 });

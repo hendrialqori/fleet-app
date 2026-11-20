@@ -16,7 +16,7 @@ Internal fleet management app: driver activity logs, fleet finding reports, Cart
 composer install && npm install
 cp .env.example .env && php artisan key:generate
 # set DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD in .env
-php artisan migrate --seed   # RbacSeeder seeds roles & permissions
+php artisan migrate --seed   # RbacSeeder seeds roles & permissions; login: test@example.com / password (super-admin)
 
 composer dev          # server + queue + logs (pail) + vite together
 npm run dev           # vite only
@@ -33,6 +33,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 ## Structure
 
 - `routes/web.php`: all routes. Pages without a backend yet are rendered directly with an `Inertia::render(...)` closure.
+- `app/Http/Controllers/Auth/AuthenticatedSessionController` + `app/Http/Requests/Auth/LoginRequest`: session login (email + password against `users`; only users with `email_verified_at` set may sign in, rate-limited) and sign-out. `HandleInertiaRequests` shares `auth.user` (`id`, `name`, `email`) and `auth.permissions`.
 - `app/Http/Controllers/Rbac/*`: users, roles, permission resources, role permissions, user verification.
 - `app/Http/Requests/Rbac/*`: Form Requests for validation.
 - `app/Models`: `User`, `Role`, `Permission`, with the `user_roles` and `role_permissions` pivot tables.
@@ -76,8 +77,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 
 ## Unfinished work (check before changing related areas)
 
-- RBAC routes are not yet wrapped in `auth` and permission middleware (see the TODO in `routes/web.php`). Login (`sign-in`) is not wired up yet.
-- `HandleInertiaRequests` does not send `auth.permissions` yet, so `ALLOW_WHEN_UNKNOWN = true` in `lib/permissions.ts` temporarily allows everything. Change it to `false` once the backend sends permissions.
+- All routes except `sign-in` are behind the `auth` middleware, but there is no per-route permission middleware yet (see the TODO in `routes/web.php`). Permissions are only enforced in the UI via `usePermission()`.
 - The driver activity log, finding reports, Cartrack, fleet, and driver pages still use dummy data (`resources/js/data`).
 
 ## Updating CLAUDE.md
