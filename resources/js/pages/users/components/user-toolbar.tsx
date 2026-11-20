@@ -1,9 +1,9 @@
 import { Search } from 'lucide-react';
 
+import { FilterTabs } from '@/components/filter-tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Role } from '@/types/rbac';
 import { ALL_ROLES, STATUS_TABS, type StatusTab } from '../lib/filters';
 
@@ -21,22 +21,7 @@ type UserToolbarProps = {
 export function UserToolbar({ tab, counts, query, role, roles, onTabChange, onQueryChange, onRoleChange }: UserToolbarProps) {
     return (
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[#ECECEF] px-5 pt-3">
-            <Tabs value={tab} onValueChange={(value) => onTabChange(value as StatusTab)}>
-                <TabsList aria-label="Filter status user" className="h-auto gap-6 rounded-none bg-transparent p-0">
-                    {STATUS_TABS.map((item) => (
-                        <TabsTrigger
-                            key={item.value}
-                            value={item.value}
-                            className="group text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-0.5 pt-1 pb-3 font-normal data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                        >
-                            {item.label}
-                            <span className="bg-muted text-muted-foreground group-data-[state=active]:bg-foreground group-data-[state=active]:text-background rounded-full px-1.5 py-px text-xs">
-                                {counts[item.value]}
-                            </span>
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-            </Tabs>
+            <FilterTabs value={tab} items={STATUS_TABS} counts={counts} onChange={onTabChange} label="Filter status user" />
 
             <div className="flex flex-wrap items-center gap-2 pb-3">
                 <div className="relative w-full sm:w-60">

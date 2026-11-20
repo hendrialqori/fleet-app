@@ -46,7 +46,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
   - `pages/<name>/schema/`: zod schemas for forms
   - `pages/<name>/hooks/`: hooks specific to that page (e.g. `use-user-filters`)
   - `pages/<name>/lib/`: page logic without React (e.g. list filters)
-- `resources/js/components/`: shared components (`confirm-dialog`, `row-actions-menu`, `status-badge`, sidebar, etc.); `components/ui/` holds shadcn. Use `StatusBadge` (`tone`: success/warning/neutral) for status pills and plain shadcn `Badge` for other labels such as roles.
+- `resources/js/components/`: shared components (`confirm-dialog`, `row-actions-menu`, `status-badge`, `page-header`, `filter-tabs`, `empty-state`, sidebar, etc.); `components/ui/` holds shadcn. Use `StatusBadge` (`tone`: success/warning/neutral) for status pills and plain shadcn `Badge` for other labels such as roles.
 - `resources/js/hooks/`: `use-permission`, `use-dialog-state`, `use-form-errors`, etc.
 - `resources/js/lib/permissions.ts`: permission checks without React.
 - `resources/js/lib/format.ts`: shared display helpers (`getInitials`, `formatRelative`, `formatDateTime`).
@@ -74,6 +74,7 @@ CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (
 - File uploads send `forceFormData: true`; updates with a file use `router.post(route('x.update', id), { ...payload, _method: 'put' })` because PHP does not parse multipart PUT bodies.
 - zod schemas in `schema/` mirror the backend Form Request rules. Add a comment referencing the request class.
 - Dialog state uses `useDialogState<T>()`, and risky actions go through `ConfirmDialog`.
+- List pages (see `pages/users`, `pages/log-activity-driver`) share one layout: a `bg-[#F7F7F8]` content wrapper, `PageHeader` (breadcrumb, title, description, actions), then a white bordered `section` with a toolbar (`FilterTabs` on the left, filters on the right), the table, `EmptyState`, and a "Menampilkan x dari y" footer.
 - Client-side list filters go in a page hook (see `pages/users/hooks/use-user-filters.ts`, pure logic in `pages/users/lib/filters.ts`) and are stored in the URL query string with `window.history.replaceState(window.history.state, ...)` to keep Inertia's history state. Pass `preserveState: true` on actions so filters survive the reload.
 - Imports use the `@/` alias (see `tsconfig.json`).
 

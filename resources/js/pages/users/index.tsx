@@ -1,8 +1,10 @@
 import { router, usePage } from '@inertiajs/react';
-import { ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
@@ -10,7 +12,6 @@ import type { SharedData } from '@/types';
 import type { Role, SubmitHelpers, User } from '@/types/rbac';
 import { CreateUserDialog } from './components/create-user-dialog';
 import { EditUserDialog } from './components/edit-user-dialog';
-import { EmptyState } from './components/empty-state';
 import type { UserAction } from './components/user-row';
 import { UserTable } from './components/user-table';
 import { UserToolbar } from './components/user-toolbar';
@@ -102,28 +103,17 @@ export default function Page({ users, roles }: PageProps) {
             {/* Latar abu-abu selebar area konten (layout memberi margin mx-5) */}
             <div className="-mx-5 min-h-full bg-[#F7F7F8] px-5 py-6 sm:px-8">
                 <div className="flex flex-col gap-6">
-                    <header className="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <nav aria-label="Breadcrumb">
-                                <ol className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                                    <li>Hak Akses</li>
-                                    <li aria-hidden>
-                                        <ChevronRight className="size-3.5" />
-                                    </li>
-                                    <li aria-current="page" className="text-foreground">
-                                        User
-                                    </li>
-                                </ol>
-                            </nav>
-                            {/* Gaya heading & deskripsi sama dengan CardTitle / CardDescription */}
-                            <h1 className="font-heading mt-2 text-base font-medium">User</h1>
-                            <p className="text-muted-foreground text-sm">Kelola akun pengguna aplikasi beserta role-nya</p>
-                        </div>
-                        <Button type="button" onClick={() => createDialog.open(null)}>
-                            <Plus />
-                            Tambah User
-                        </Button>
-                    </header>
+                    <PageHeader
+                        breadcrumb={['Hak Akses', 'User']}
+                        title="User"
+                        description="Kelola akun pengguna aplikasi beserta role-nya"
+                        actions={
+                            <Button type="button" onClick={() => createDialog.open(null)}>
+                                <Plus />
+                                Tambah User
+                            </Button>
+                        }
+                    />
 
                     <section aria-label="Daftar user" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
                         <UserToolbar
