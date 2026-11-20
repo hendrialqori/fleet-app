@@ -1,0 +1,65 @@
+import { BadgeCheck, BadgeX } from 'lucide-react';
+
+import { ListCell, ListRow, ListTable } from '@/components/list-table';
+import { PhotoAvatar } from '@/components/photo-avatar';
+import { RelativeDate } from '@/components/relative-date';
+import { TableRowActions } from '@/components/table-row-actions';
+import { VerificationStatus } from '@/components/verification-status';
+import { getInitials } from '@/lib/format';
+import type { Driver } from '@/types/driver';
+
+// Aksi baris yang butuh konfirmasi sebelum request dikirim
+export type DriverAction = 'verify' | 'deactivate' | 'delete';
+
+type DriverTableProps = {
+    drivers: Driver[];
+    onEdit: (driver: Driver) => void;
+    onAction: (action: DriverAction, driver: Driver) => void;
+    onPreviewPhoto: (driver: Driver) => void;
+};
+
+const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
+
+export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto }: DriverTableProps) {
+    return (
+        <ListTable columns={COLUMNS} minWidth={720}>
+            {drivers.map((driver) => (
+                <ListRow key={driver.id}>
+                    <ListCell>
+                        <div className="flex items-center gap-3">
+                            <PhotoAvatar
+                                src={driver.photo_url}
+                                alt={`foto ${driver.fullname}`}
+                                fallback={getInitials(driver.fullname)}
+                                onPreview={() => onPreviewPhoto(driver)}
+                            />
+                            <div className="min-w-0">
+                                <p className="truncate">{driver.fullname}</p>
+                                <p className="text-muted-foreground truncate">{driver.username}</p>
+                            </div>
+                        </div>
+                    </ListCell>
+                    <ListCell>
+                        <VerificationStatus verifiedAt={driver.verified_at} verb="Diaktifkan" />
+                    </ListCell>
+                    <ListCell>
+                        <RelativeDate value={driver.created_at} />
+                    </ListCell>
+                    <ListCell>
+                        <TableRowActions
+                            label={driver.fullname}
+                            onEdit={() => onEdit(driver)}
+                            // Aktifkan untuk pengemudi belum aktif, Nonaktifkan untuk yang sudah aktif
+                            actions={[
+                                driver.verified_at
+                                    ? { label: 'Nonaktifkan', icon: <BadgeX />, onSelect: () => onAction('deactivate', driver) }
+                                    : { label: 'Aktifkan', icon: <BadgeCheck />, onSelect: () => onAction('verify', driver) },
+                            ]}
+                            onDelete={() => onAction('delete', driver)}
+                        />
+                    </ListCell>
+                </ListRow>
+            ))}
+        </ListTable>
+    );
+}

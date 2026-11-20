@@ -1,5 +1,15 @@
+import { BadgeCheck, BadgeX } from 'lucide-react';
+
+import { ListCell, ListRow, ListTable } from '@/components/list-table';
+import { RelativeDate } from '@/components/relative-date';
+import { TableRowActions } from '@/components/table-row-actions';
+import { Badge } from '@/components/ui/badge';
+import { VerificationStatus } from '@/components/verification-status';
 import type { Role, User } from '@/types/rbac';
-import { UserRow, type UserAction } from './user-row';
+import { UserAvatar } from './user-avatar';
+
+// Aksi baris yang butuh konfirmasi sebelum request dikirim
+export type UserAction = 'verify' | 'deactivate' | 'delete';
 
 type UserTableProps = {
     users: User[];
@@ -11,37 +21,65 @@ type UserTableProps = {
 
 const COLUMNS = [{ label: 'Pengguna' }, { label: 'Role' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-// Tabel bisa digulir horizontal di dalam kartu pada layar sempit
 export function UserTable({ users, roles, currentUserId, onEdit, onAction }: UserTableProps) {
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] border-collapse text-left">
-                <thead className="bg-[#FAFAFB]">
-                    <tr>
-                        {COLUMNS.map((column) => (
-                            <th
-                                key={column.label}
-                                scope="col"
-                                className={`text-muted-foreground px-5 py-3 text-xs font-semibold tracking-wide uppercase ${column.className ?? ''}`}
-                            >
-                                {column.label}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {users.map((user) => (
-                        <UserRow
-                            key={user.id}
-                            user={user}
-                            roles={roles}
-                            isCurrentUser={user.id === currentUserId}
-                            onEdit={onEdit}
-                            onAction={onAction}
-                        />
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <ListTable columns={COLUMNS}>
+            {users.map((user) => {
+                const userRoles = roles.filter((role) => user.role_ids.includes(role.id));
+
+                return (
+                    <ListRow key={user.id}>
+                        <ListCell>
+                            <div className="flex items-center gap-3">
+                                <UserAvatar name={user.name} />
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <span className="truncate">{user.name}</span>
+                                        {user.id === currentUserId && (
+                                            <Badge variant="outline" className="text-muted-foreground font-normal">
+                                                Anda
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <p className="text-muted-foreground truncate">{user.email}</p>
+                                </div>
+                            </div>
+                        </ListCell>
+                        <ListCell>
+                            <div className="flex flex-wrap gap-1">
+                                {userRoles.length > 0 ? (
+                                    userRoles.map((role) => (
+                                        <Badge key={role.id} variant="secondary">
+                                            {role.name}
+                                        </Badge>
+                                    ))
+                                ) : (
+                                    <span className="text-muted-foreground">-</span>
+                                )}
+                            </div>
+                        </ListCell>
+                        <ListCell>
+                            <VerificationStatus verifiedAt={user.email_verified_at} />
+                        </ListCell>
+                        <ListCell>
+                            <RelativeDate value={user.created_at} />
+                        </ListCell>
+                        <ListCell>
+                            <TableRowActions
+                                label={user.name}
+                                onEdit={() => onEdit(user)}
+                                // Verifikasi untuk user belum aktif, Nonaktifkan untuk user yang sudah aktif
+                                actions={[
+                                    user.email_verified_at
+                                        ? { label: 'Nonaktifkan', icon: <BadgeX />, onSelect: () => onAction('deactivate', user) }
+                                        : { label: 'Verifikasi', icon: <BadgeCheck />, onSelect: () => onAction('verify', user) },
+                                ]}
+                                onDelete={() => onAction('delete', user)}
+                            />
+                        </ListCell>
+                    </ListRow>
+                );
+            })}
+        </ListTable>
     );
 }

@@ -15,7 +15,7 @@ export function PageHeader({ breadcrumb, title, description, actions }: PageHead
     return (
         <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <nav aria-label="Breadcrumb">
+                <nav className="mb-4" aria-label="Breadcrumb">
                     <ol className="text-muted-foreground flex items-center gap-1.5 text-xs">
                         {breadcrumb.map((item, index) => {
                             const isCurrent = index === breadcrumb.length - 1;

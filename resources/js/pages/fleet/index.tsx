@@ -1,20 +1,20 @@
 import { router } from '@inertiajs/react';
-import { format } from 'date-fns';
 import { Plus, Truck } from 'lucide-react';
 import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { PhotoAvatar } from '@/components/photo-avatar';
+import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
-import { RowActionsMenu } from '@/components/row-actions-menu';
+import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
 import type { SubmitHelpers } from '@/types/rbac';
 import type { Vehicle } from '@/types/vehicle';
 import { VehicleFormDialog } from './components/vehicle-form-dialog';
+import { VehicleTable } from './components/vehicle-table';
+import { useVehicleFilters } from './hooks/use-vehicle-filters';
 import type { VehicleFormValues } from './schema/vehicle';
 
 type PageProps = {
@@ -29,14 +29,18 @@ const toPayload = ({ plateNumber, brandModel, photo, removePhoto }: VehicleFormV
     remove_photo: removePhoto,
 });
 
+// preserveState agar pencarian tidak hilang setelah data dimuat ulang
 const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     preserveScroll: true,
+    preserveState: true,
     forceFormData: true,
     onSuccess: close,
     onError: setErrors,
 });
 
 export default function Page({ vehicles }: PageProps) {
+    const filters = useVehicleFilters(vehicles);
+
     const formDialog = useDialogState<Vehicle>();
     const deleteDialog = useDialogState<Vehicle>();
     const photoDialog = useDialogState<Vehicle>();
@@ -44,6 +48,7 @@ export default function Page({ vehicles }: PageProps) {
 
     const saveVehicle = (values: VehicleFormValues, helpers: SubmitHelpers) => {
         const vehicle = formDialog.data;
+
         if (vehicle) {
             // File tidak bisa dikirim lewat PUT multipart, jadi pakai POST + _method (method spoofing)
             router.post(route('vehicles.update', vehicle.id), { ...toPayload(values), _method: 'put' }, submitOptions(helpers));
@@ -56,6 +61,7 @@ export default function Page({ vehicles }: PageProps) {
     const deleteVehicle = (vehicle: Vehicle) =>
         router.delete(route('vehicles.destroy', vehicle.id), {
             preserveScroll: true,
+            preserveState: true,
             onStart: () => setDeleting(true),
             onFinish: () => {
                 setDeleting(false);
@@ -67,64 +73,60 @@ export default function Page({ vehicles }: PageProps) {
 
     return (
         <AppMainLayout>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Kendaraan</CardTitle>
-                    <CardDescription>Kelola data kendaraan armada</CardDescription>
-                    <CardAction>
-                        <Button onClick={() => formDialog.open(null)}>
-                            <Plus />
-                            Tambah Kendaraan
-                        </Button>
-                    </CardAction>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Avatar</TableHead>
-                                <TableHead>Nomor Polisi</TableHead>
-                                <TableHead>Merek & Model</TableHead>
-                                <TableHead>Dibuat</TableHead>
-                                <TableHead className="pr-5 text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {vehicles.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-muted-foreground py-10 text-center">
-                                        Belum ada kendaraan
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                            {vehicles.map((vehicle) => (
-                                <TableRow key={vehicle.id}>
-                                    <TableCell>
-                                        <PhotoAvatar
-                                            src={vehicle.photo_url}
-                                            alt={`foto ${vehicle.plate_number}`}
-                                            fallback={<Truck className="size-1/2" />}
-                                            onPreview={() => photoDialog.open(vehicle)}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="font-medium whitespace-nowrap">{vehicle.plate_number}</TableCell>
-                                    <TableCell>{vehicle.brand_model}</TableCell>
-                                    <TableCell className="whitespace-nowrap">
-                                        {vehicle.created_at ? format(new Date(vehicle.created_at), 'dd/MM/yyyy HH:mm') : '-'}
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <RowActionsMenu
-                                            label={vehicle.plate_number}
-                                            onEdit={() => formDialog.open(vehicle)}
-                                            onDelete={() => deleteDialog.open(vehicle)}
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+            {/* Latar abu-abu memenuhi area konten: selebar (layout memberi margin mx-5) dan setinggi sisa layar (flex-1) */}
+            <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
+                <div className="flex flex-col gap-6">
+                    <PageHeader
+                        breadcrumb={['Master Data', 'Kendaraan']}
+                        title="Kendaraan"
+                        description="Kelola data kendaraan armada"
+                        actions={
+                            <Button type="button" onClick={() => formDialog.open(null)}>
+                                <Plus />
+                                Tambah Kendaraan
+                            </Button>
+                        }
+                    />
+
+                    <section aria-label="Daftar kendaraan" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
+                        {/* Kendaraan tidak punya status, jadi toolbar hanya berisi pencarian */}
+                        <div className="flex justify-end border-b border-[#ECECEF] px-5 py-3">
+                            <SearchInput
+                                id="vehicle-search"
+                                label="Cari kendaraan"
+                                placeholder="Cari nomor polisi atau merek…"
+                                value={filters.query}
+                                onChange={filters.setQuery}
+                            />
+                        </div>
+
+                        {filters.rows.length > 0 ? (
+                            <VehicleTable
+                                vehicles={filters.rows}
+                                onEdit={formDialog.open}
+                                onDelete={deleteDialog.open}
+                                onPreviewPhoto={photoDialog.open}
+                            />
+                        ) : vehicles.length === 0 ? (
+                            <EmptyState
+                                icon={Truck}
+                                title="Belum ada kendaraan"
+                                description="Tambahkan kendaraan pertama dengan tombol Tambah Kendaraan."
+                            />
+                        ) : (
+                            <EmptyState
+                                title="Tidak ada kendaraan yang cocok"
+                                description="Coba nomor polisi atau merek lain."
+                                action={filters.isFiltered ? { label: 'Reset pencarian', onClick: filters.resetFilters } : undefined}
+                            />
+                        )}
+
+                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
+                            Menampilkan {filters.rows.length} dari {vehicles.length} kendaraan
+                        </footer>
+                    </section>
+                </div>
+            </div>
 
             <PhotoPreviewDialog
                 title={photoDialog.data?.plate_number ?? ''}

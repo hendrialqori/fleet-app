@@ -22,7 +22,8 @@ export default function AppMainLayout({ children }: { children: React.ReactNode 
             </Button>
           </div>
         </header>
-        <section className="mx-5">
+        {/* flex-1 + flex-col agar konten halaman bisa mengisi sisa tinggi di bawah header */}
+        <section className="mx-5 flex flex-1 flex-col">
             {children}
         </section>
       </SidebarInset>
