@@ -1,49 +1,110 @@
-import { ClipboardList } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { ClipboardList, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
-import { activityLogs } from '@/data/activity-logs';
-import { vehicles } from '@/data/drivers';
+import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
 import { formatDateTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { ActivityLog } from '@/types/activity-log';
+import type { Paginated } from '@/types/pagination';
+import type { SubmitHelpers } from '@/types/rbac';
+import { AddLogDialog, type DriverOption } from './components/add-log-dialog';
+import { EditLogDialog } from './components/edit-log-dialog';
 import { LogTable } from './components/log-table';
 import { LogToolbar } from './components/log-toolbar';
 import { useLogFilters } from './hooks/use-log-filters';
+import type { LogFilters, RefuelTab } from './lib/filters';
+import type { ActivityLogFormValues, EditActivityLogFormValues } from './schema/activity-log';
 
-export default function Page() {
-    // TODO: ganti data dummy dengan props dari controller saat endpoint log aktivitas tersedia
-    const [logs, setLogs] = useState<ActivityLog[]>(activityLogs);
-    const filters = useLogFilters(logs);
+type PageProps = {
+    logs: Paginated<ActivityLog>;
+    // Jumlah log per tab, mengikuti filter tanggal & kendaraan
+    counts: Record<RefuelTab, number>;
+    filters: LogFilters;
+    // No polisi untuk pilihan filter & form tambah log (tabel vehicles)
+    vehicles: string[];
+    // Pengemudi untuk form tambah log (tabel drivers)
+    drivers: DriverOption[];
+};
+
+// Hanya foto yang dipilih yang dikirim; kotak foto yang tidak dikirim tidak berubah
+const chosenPhotos = (photos: EditActivityLogFormValues) => Object.fromEntries(Object.entries(photos).filter(([, file]) => file !== null));
+
+// Bentuk body request sesuai App\Http\Requests\ActivityLog\StoreActivityLogRequest (multipart karena ada file)
+const toPayload = ({ driverId, recordedAt, plateNumber, ...photos }: ActivityLogFormValues) => ({
+    driver_id: driverId,
+    recorded_at: recordedAt,
+    plate_number: plateNumber,
+    ...chosenPhotos(photos),
+});
+
+// Server kembali ke halaman & filter yang sama setelah menyimpan
+const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
+    preserveScroll: true,
+    preserveState: true,
+    forceFormData: true,
+    onSuccess: close,
+    onError: setErrors,
+});
+
+export default function Page({ logs, counts, filters: activeFilters, vehicles, drivers }: PageProps) {
+    const filters = useLogFilters(activeFilters);
+    const addDialog = useDialogState<null>();
+    const editDialog = useDialogState<ActivityLog>();
     const deleteDialog = useDialogState<ActivityLog>();
+    const [deleting, setDeleting] = useState(false);
 
-    // TODO: kirim router.delete ke endpoint log aktivitas; sementara hanya menghapus dari data dummy di halaman
-    const deleteLog = (log: ActivityLog) => {
-        setLogs((current) => current.filter((item) => item.id !== log.id));
+    const addLog = (values: ActivityLogFormValues, helpers: SubmitHelpers) =>
+        router.post(route('activity-logs.store'), toPayload(values), submitOptions(helpers));
 
-        deleteDialog.close();
-    };
+    // Sesuai App\Http\Requests\ActivityLog\UpdateActivityLogRequest (hanya foto);
+    // file tidak bisa dikirim lewat PUT multipart, jadi pakai POST + _method (method spoofing)
+    const updateLog = (log: ActivityLog, values: EditActivityLogFormValues, helpers: SubmitHelpers) =>
+        router.post(route('activity-logs.update', log.id), { ...chosenPhotos(values), _method: 'put' }, submitOptions(helpers));
+
+    // Server mengembalikan ke halaman & filter yang sama setelah menghapus
+    const deleteLog = (log: ActivityLog) =>
+        router.delete(route('activity-logs.destroy', log.id), {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                deleteDialog.close();
+            },
+        });
 
     const pendingDelete = deleteDialog.data;
+    // Belum ada log sama sekali (bukan karena filter)
+    const hasNoLogs = counts.all === 0 && !filters.isFiltered;
 
     return (
         <AppMainLayout>
-            {/* Latar abu-abu selebar area konten (layout memberi margin mx-5) */}
-            <div className="-mx-5 min-h-full bg-[#F7F7F8] px-5 py-6 sm:px-8">
+            {/* Latar abu-abu memenuhi area konten: selebar (layout memberi margin mx-5) dan setinggi sisa layar (flex-1) */}
+            <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
                 <div className="flex flex-col gap-6">
                     <PageHeader
-                        breadcrumb={['Laporan', 'Log Aktivitas Driver']}
-                        title="Log Aktivitas Driver"
+                        breadcrumb={['Laporan', 'Log Aktivitas Pengemudi']}
+                        title="Log Aktivitas Pengemudi"
                         description="Monitoring riwayat perjalanan, odometer, dan catatan pengisian BBM kendaraan"
+                        actions={
+                            <Button type="button" onClick={() => addDialog.open(null)}>
+                                <Plus />
+                                Tambah Log
+                            </Button>
+                        }
                     />
 
                     <section aria-label="Daftar log aktivitas" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
                         <LogToolbar
                             tab={filters.tab}
-                            counts={filters.counts}
+                            counts={counts}
                             range={filters.range}
                             plateSelection={filters.plateSelection}
                             plateOptions={vehicles}
@@ -52,40 +113,59 @@ export default function Page() {
                             onPlatesChange={filters.setPlates}
                         />
 
-                        {filters.rows.length > 0 ? (
-                            <LogTable logs={filters.rows} onDelete={deleteDialog.open} />
-                        ) : logs.length === 0 ? (
-                            <EmptyState
-                                icon={ClipboardList}
-                                title="Belum ada log aktivitas"
-                                description="Log muncul setelah pengemudi mengirim laporan dari aplikasi pengemudi."
-                            />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada log yang cocok"
-                                description="Coba ubah rentang tanggal atau filter kendaraan."
-                                action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/filter berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {logs.data.length > 0 ? (
+                                <LogTable logs={logs.data} onEdit={editDialog.open} onDelete={deleteDialog.open} />
+                            ) : hasNoLogs ? (
+                                <EmptyState
+                                    icon={ClipboardList}
+                                    title="Belum ada log aktivitas"
+                                    description="Log muncul setelah pengemudi mengirim laporan dari aplikasi pengemudi."
+                                />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada log yang cocok"
+                                    description="Coba ubah rentang tanggal, filter kendaraan, atau status."
+                                    action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {logs.length} log
-                        </footer>
+                        <ListPagination page={logs} noun="log" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>
 
+            {editDialog.data && (
+                <EditLogDialog
+                    key={`edit-${editDialog.key}`}
+                    log={editDialog.data}
+                    open={editDialog.isOpen}
+                    onOpenChange={editDialog.onOpenChange}
+                    onSubmit={(values, helpers) => editDialog.data && updateLog(editDialog.data, values, helpers)}
+                />
+            )}
+            <AddLogDialog
+                key={addDialog.key}
+                drivers={drivers}
+                vehicles={vehicles}
+                open={addDialog.isOpen}
+                onOpenChange={addDialog.onOpenChange}
+                onSubmit={addLog}
+            />
             <ConfirmDialog
                 title="Hapus log aktivitas?"
                 description={
                     pendingDelete
-                        ? `Log ${pendingDelete.plate_number} pada ${formatDateTime(pendingDelete.recorded_at)} akan dihapus. Aksi ini tidak dapat diurungkan.`
+                        ? `Log ${pendingDelete.plate_number ?? '-'} pada ${formatDateTime(pendingDelete.recorded_at)} beserta fotonya akan dihapus. Aksi ini tidak dapat diurungkan.`
                         : ''
                 }
                 confirmLabel="Hapus"
                 destructive
                 open={deleteDialog.isOpen}
                 onOpenChange={deleteDialog.onOpenChange}
+                loading={deleting}
                 onConfirm={() => pendingDelete && deleteLog(pendingDelete)}
             />
         </AppMainLayout>

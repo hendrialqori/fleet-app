@@ -14,19 +14,21 @@ export function PdfPreviewSheet({ report, onOpenChange }: PdfPreviewSheetProps) 
          <SheetContent side="bottom" className="h-[95vh]! gap-0">
             <SheetHeader className="flex-row items-center justify-between gap-4 border-b pr-14">
                <div className="flex flex-col gap-1.5">
-                  <SheetTitle>{report?.fileName}</SheetTitle>
-                  <SheetDescription>Laporan temuan periode {report && formatTanggal(report.periode)}</SheetDescription>
+                  <SheetTitle>{report?.file_name}</SheetTitle>
+                  <SheetDescription>
+                     {report?.period ? `Laporan temuan periode ${formatTanggal(report.period)}` : "Laporan temuan"}
+                  </SheetDescription>
                </div>
                {report && (
                   <Button variant="outline" size="sm" asChild>
-                     <a href={report.url} download={report.fileName}>
+                     <a href={report.file_url} download={report.file_name}>
                         <Download />
                         Unduh
                      </a>
                   </Button>
                )}
             </SheetHeader>
-            {report && <iframe src={report.url} title={report.fileName} className="w-full flex-1 bg-muted" />}
+            {report && <iframe src={report.file_url} title={report.file_name} className="w-full flex-1 bg-muted" />}
          </SheetContent>
       </Sheet>
    );

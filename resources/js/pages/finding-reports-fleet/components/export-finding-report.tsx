@@ -12,6 +12,11 @@ const BLUE = "#c5d0f5";
 const NAVY = "#1f3864";
 const BORDER = { borderWidth: 0.75, borderColor: "#000" };
 
+// Kompresi gambar lampiran: sisi terpanjang maksimal 1200px dan kualitas JPEG 0.7
+// (ukuran PDF hampir seluruhnya berasal dari gambar; masih cukup jelas untuk dibaca saat dicetak)
+const IMAGE_MAX_DIMENSION = 1200;
+const IMAGE_JPEG_QUALITY = 0.7;
+
 // Lebar area konten A4 (595pt) dikurangi margin, lalu dibagi 2 kolom lampiran
 const ATTACHMENT_WIDTH = (595 - 2 * 42) / 2 - 16;
 
@@ -58,8 +63,8 @@ const loadImage = (url: string, maxHeight: number) =>
    new Promise<PdfImage>((resolve, reject) => {
       const img = new window.Image();
       img.onload = () => {
-         // Batasi resolusi agar ukuran file PDF tetap kecil
-         const resize = Math.min(1600 / Math.max(img.naturalWidth, img.naturalHeight), 1);
+         // Kompres gambar (resolusi & kualitas JPEG) agar ukuran file PDF yang diunggah tetap kecil
+         const resize = Math.min(IMAGE_MAX_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight), 1);
          const canvas = document.createElement("canvas");
          canvas.width = Math.round(img.naturalWidth * resize);
          canvas.height = Math.round(img.naturalHeight * resize);
@@ -70,7 +75,7 @@ const loadImage = (url: string, maxHeight: number) =>
 
          const scale = Math.min(ATTACHMENT_WIDTH / img.naturalWidth, maxHeight / img.naturalHeight, 1);
          resolve({
-            src: canvas.toDataURL("image/jpeg", 0.9),
+            src: canvas.toDataURL("image/jpeg", IMAGE_JPEG_QUALITY),
             width: img.naturalWidth * scale,
             height: img.naturalHeight * scale,
          });

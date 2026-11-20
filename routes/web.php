@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\ActivityLog\ActivityLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Driver\DriverController;
 use App\Http\Controllers\Driver\DriverVerificationController;
+use App\Http\Controllers\FindingReport\FindingReportController;
 use App\Http\Controllers\Rbac\PermissionController;
 use App\Http\Controllers\Rbac\PermissionResourceController;
 use App\Http\Controllers\Rbac\RoleController;
@@ -22,20 +24,18 @@ Route::middleware('auth')->group(function () {
     Route::post('sign-out', [AuthenticatedSessionController::class, 'destroy'])->name('sign-out');
 
     Route::get('/', function () {
-        return redirect()->route('log-activity-driver');
+        return redirect()->route('activity-logs.index');
     })->name('home');
 
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
 
-    Route::get('log-activity-driver', function () {
-        return Inertia::render('log-activity-driver');
-    })->name('log-activity-driver');
+    // Log aktivitas pengemudi: daftar (filter & pagination di server), tambah & ubah foto (pengemudi kendala upload di PWA), hapus
+    Route::resource('activity-logs', ActivityLogController::class)->only(['index', 'store', 'update', 'destroy']);
 
-    Route::get('finding-reports-fleet', function () {
-        return Inertia::render('finding-reports-fleet');
-    })->name('finding-reports-fleet');
+    // Laporan temuan admin fleet: hanya tambah & hapus file PDF (tidak ada edit)
+    Route::resource('finding-reports', FindingReportController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('cartrack-monitoring', function () {
         return Inertia::render('cartrack-monitoring');

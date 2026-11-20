@@ -28,18 +28,12 @@ const data = {
   ],
   navMain: [
     {
+      // Tanpa submenu: klik langsung membuka /dashboard
       title: "Dashboard",
-      url: "#",
+      url: "/dashboard",
       icon: (
         <ChartSpline />
       ),
-      isActive: true,
-      items: [
-        {
-          title: "Rekap",
-          url: "#",
-        },
-      ],
     },
     // {
     //   title: "Monitoring",
@@ -63,11 +57,11 @@ const data = {
       items: [
          {
           title: "Log Aktivitas Pengemudi",
-          url: "/log-activity-driver",
+          url: "/activity-logs",
         },
         {
           title: "Temuan Admin Fleet",
-          url: "/finding-reports-fleet",
+          url: "/finding-reports",
         },
         // {
         //   title: "Temuan Admin IT",

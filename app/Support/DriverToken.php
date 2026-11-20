@@ -43,10 +43,15 @@ class DriverToken
      */
     public static function driverId(string $token): ?int
     {
+        // Cek iat/exp memakai jam aplikasi (sama dengan saat token dibuat di issue()), bukan time() sistem
+        JWT::$timestamp = now()->getTimestamp();
+
         try {
             $payload = JWT::decode($token, new Key(self::secret(), self::ALGORITHM));
         } catch (Throwable) {
             return null;
+        } finally {
+            JWT::$timestamp = null;
         }
 
         if (($payload->aud ?? null) !== self::AUDIENCE || ! is_numeric($payload->sub ?? null)) {

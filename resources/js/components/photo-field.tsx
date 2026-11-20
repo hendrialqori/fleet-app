@@ -14,13 +14,35 @@ type PhotoFieldProps = {
     currentUrl: string | null;
     alt: string;
     fallback: React.ReactNode;
+    // Default "Foto (opsional)"
+    label?: string;
+    // Batas ukuran yang ditampilkan di keterangan; default MAX_PHOTO_MB (2 MB)
+    maxMb?: number;
+    // Tombol hapus ditampilkan jika ada pratinjau dan removable true (default);
+    // false misalnya saat foto tersimpan hanya boleh diganti, bukan dihapus
+    removable?: boolean;
+    // Default "Hapus foto"; contoh "Batalkan" untuk membatalkan foto baru yang dipilih
+    removeLabel?: string;
     error?: string;
     onSelect: (file: File) => void;
     onRemove: () => void;
 };
 
 // Pilih foto (opsional) dengan pratinjau, untuk form yang mengunggah foto
-export function PhotoField({ id, file, currentUrl, alt, fallback, error, onSelect, onRemove }: PhotoFieldProps) {
+export function PhotoField({
+    id,
+    file,
+    currentUrl,
+    alt,
+    fallback,
+    label = 'Foto (opsional)',
+    maxMb = MAX_PHOTO_MB,
+    removable = true,
+    removeLabel = 'Hapus foto',
+    error,
+    onSelect,
+    onRemove,
+}: PhotoFieldProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 
     // URL pratinjau file lokal dilepas lagi saat file berganti / komponen dilepas
@@ -38,7 +60,7 @@ export function PhotoField({ id, file, currentUrl, alt, fallback, error, onSelec
 
     return (
         <Field data-invalid={!!error}>
-            <FieldLabel htmlFor={id}>Foto (opsional)</FieldLabel>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <div className="flex items-center gap-4">
                 <PhotoAvatar src={preview} alt={alt} fallback={fallback} className="size-16" />
                 <div className="flex flex-wrap gap-2">
@@ -46,16 +68,16 @@ export function PhotoField({ id, file, currentUrl, alt, fallback, error, onSelec
                         <ImageUp />
                         {preview ? 'Ganti foto' : 'Pilih foto'}
                     </Button>
-                    {preview && (
+                    {preview && removable && (
                         <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
                             <X />
-                            Hapus foto
+                            {removeLabel}
                         </Button>
                     )}
                 </div>
                 <input ref={inputRef} id={id} type="file" accept={PHOTO_TYPES.join(',')} className="hidden" onChange={handleChange} />
             </div>
-            <FieldDescription>JPG, PNG, atau WEBP, maksimal {MAX_PHOTO_MB} MB</FieldDescription>
+            <FieldDescription>JPG, PNG, atau WEBP, maksimal {maxMb} MB</FieldDescription>
             {error && <FieldError>{error}</FieldError>}
         </Field>
     );
