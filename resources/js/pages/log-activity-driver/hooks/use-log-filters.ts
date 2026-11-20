@@ -1,72 +1,52 @@
-import { usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { parseISO } from 'date-fns';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import type { DateRange } from '@/components/date-range-picker';
-import type { ActivityLog } from '@/types/activity-log';
 import type { NoPolisiSelection } from '../components/no-polisi-filter';
-import { DEFAULT_FILTERS, filterLogs, filtersToSearch, parseFilters, toDateKey, type RefuelTab } from '../lib/filters';
+import { DEFAULT_FILTERS, isFiltered, toDateKey, toQuery, type LogFilters, type RefuelTab } from '../lib/filters';
 
 /**
- * Filter tabel log aktivitas (tab pengisian BBM, rentang tanggal, no polisi) beserta hasilnya.
- * Filter disimpan di URL (?tab=&from=&to=&plate=) agar bisa dibagikan dan bertahan saat refresh.
+ * Filter & halaman tabel log aktivitas. Pemfilteran dan pagination dilakukan di server:
+ * setiap perubahan cukup mengirim query param lewat router.get, lalu server mengirim
+ * `logs`, `counts`, dan `filters` yang baru. URL ikut berubah sehingga bisa dibagikan.
  *
+ * @param filters filter yang sedang aktif, dari prop `filters` server
  * @example
- * const filters = useLogFilters(logs);
+ * const filters = useLogFilters(props.filters);
  * <LogToolbar tab={filters.tab} onTabChange={filters.setTab} ... />
- * <LogTable logs={filters.rows} ... />
  */
-export function useLogFilters(logs: ActivityLog[]) {
-    const page = usePage();
+export function useLogFilters(filters: LogFilters) {
+    const [loading, setLoading] = useState(false);
 
-    // Nilai awal dibaca sekali dari URL
-    const [initialFilters] = useState(() => parseFilters(window.location.search));
-    const [tab, setTab] = useState<RefuelTab>(initialFilters.tab);
-    const [from, setFrom] = useState(initialFilters.from);
-    const [to, setTo] = useState(initialFilters.to);
-    const [plates, setPlateList] = useState(initialFilters.plates);
-
-    const filters = useMemo(() => ({ tab, from, to, plates }), [tab, from, to, plates]);
-    const { rows, counts } = useMemo(() => filterLogs(logs, filters), [logs, filters]);
-    const isFiltered = tab !== DEFAULT_FILTERS.tab || from !== null || plates.length > 0;
+    const visit = (next: LogFilters, page = 1) =>
+        router.get(route('activity-logs.index'), toQuery(next, page), {
+            preserveState: true,
+            preserveScroll: true,
+            // Daftar kendaraan tidak berubah saat filter berganti
+            only: ['logs', 'counts', 'filters'],
+            onStart: () => setLoading(true),
+            onFinish: () => setLoading(false),
+        });
 
     // Bentuk nilai untuk komponen filter: DateRangePicker memakai Date, NoPolisiFilter memakai "all"
-    const range: DateRange | undefined = from ? { from: parseISO(from), to: to ? parseISO(to) : undefined } : undefined;
-    const plateSelection: NoPolisiSelection = plates.length > 0 ? plates : 'all';
-
-    // Tulis filter ke URL tanpa kunjungan baru. history.state milik Inertia dipertahankan;
-    // page.url ikut dipantau karena redirect setelah aksi menghapus query string.
-    useEffect(() => {
-        const target = window.location.pathname + filtersToSearch(filters);
-
-        if (target === window.location.pathname + window.location.search) return;
-
-        window.history.replaceState(window.history.state, '', target);
-    }, [filters, page.url]);
-
-    const setRange = (next: DateRange | undefined) => {
-        setFrom(next?.from ? toDateKey(next.from) : null);
-        setTo(next?.to ? toDateKey(next.to) : null);
-    };
-
-    const setPlates = (selection: NoPolisiSelection) => setPlateList(selection === 'all' ? [] : selection);
-
-    const resetFilters = () => {
-        setTab(DEFAULT_FILTERS.tab);
-        setRange(undefined);
-        setPlateList(DEFAULT_FILTERS.plates);
-    };
+    const range: DateRange | undefined = filters.from
+        ? { from: parseISO(filters.from), to: filters.to ? parseISO(filters.to) : undefined }
+        : undefined;
+    const plateSelection: NoPolisiSelection = filters.plates.length > 0 ? filters.plates : 'all';
 
     return {
-        tab,
-        setTab,
+        tab: filters.tab,
         range,
-        setRange,
         plateSelection,
-        setPlates,
-        rows,
-        counts,
-        isFiltered,
-        resetFilters,
+        isFiltered: isFiltered(filters),
+        // true selama request filter/halaman berjalan
+        loading,
+        setTab: (tab: RefuelTab) => visit({ ...filters, tab }),
+        setRange: (next: DateRange | undefined) =>
+            visit({ ...filters, from: next?.from ? toDateKey(next.from) : null, to: next?.to ? toDateKey(next.to) : null }),
+        setPlates: (selection: NoPolisiSelection) => visit({ ...filters, plates: selection === 'all' ? [] : selection }),
+        setPage: (page: number) => visit(filters, page),
+        resetFilters: () => visit(DEFAULT_FILTERS),
     };
 }

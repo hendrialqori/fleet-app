@@ -3,18 +3,13 @@
 namespace App\Http\Requests\Vehicle;
 
 use App\Models\Vehicle;
+use App\Support\PlateNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class VehicleRequest extends FormRequest
 {
-    /**
-     * Format baku nomor polisi: kode wilayah (1-2 huruf), nomor (1-4 angka), dan
-     * huruf seri opsional (1-3 huruf), dipisah satu spasi. Contoh "KB 8082 CG", "B 9026 VCF".
-     */
-    public const PLATE_PATTERN = '/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/';
-
     /**
      * Ukuran maksimal foto dalam kilobyte.
      */
@@ -35,7 +30,7 @@ class VehicleRequest extends FormRequest
                 'required',
                 'string',
                 'max:20',
-                'regex:'.self::PLATE_PATTERN,
+                'regex:'.PlateNumber::PATTERN,
                 Rule::unique(Vehicle::class)->ignore($vehicle?->id),
             ],
             'brand_model' => ['required', 'string', 'max:255'],
@@ -72,13 +67,8 @@ class VehicleRequest extends FormRequest
             return;
         }
 
-        $compact = strtoupper(preg_replace('/\s+/', '', $this->input('plate_number')));
-        $plate = preg_match('/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/', $compact, $parts)
-            ? trim("{$parts[1]} {$parts[2]} {$parts[3]}")
-            : $compact;
-
         $this->merge([
-            'plate_number' => $plate,
+            'plate_number' => PlateNumber::normalize($this->input('plate_number')),
             'brand_model' => is_string($this->input('brand_model')) ? trim($this->input('brand_model')) : $this->input('brand_model'),
         ]);
     }

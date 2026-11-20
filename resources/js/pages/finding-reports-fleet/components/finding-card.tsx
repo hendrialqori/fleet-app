@@ -6,29 +6,25 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { drivers, vehicles } from "@/data/drivers";
 import { ImageUpload } from "./image-upload";
 import { createAttachment, type Finding } from "./types";
 
 type FindingCardProps = {
    index: number;
    finding: Finding;
+   // Pilihan dari tabel vehicles (no polisi) dan drivers (nama lengkap)
+   vehicles: string[];
+   drivers: string[];
    showErrors: boolean;
    canRemove: boolean;
    onChange: (finding: Finding) => void;
    onRemove: () => void;
 };
 
-export function FindingCard({ index, finding, showErrors, canRemove, onChange, onRemove }: FindingCardProps) {
+export function FindingCard({ index, finding, vehicles, drivers, showErrors, canRemove, onChange, onRemove }: FindingCardProps) {
    const prefix = `finding-${finding.id}`;
    const update = (patch: Partial<Finding>) => onChange({ ...finding, ...patch });
    const invalid = (value: string) => showErrors && !value.trim();
-
-   const handleNoPolisiChange = (noPolisi: string) => {
-      // Isi driver otomatis sesuai unit, tetap bisa diganti manual
-      const driver = finding.driver || drivers.find((d) => d.noPolisi === noPolisi)?.nama || "";
-      update({ noPolisi, driver });
-   };
 
    return (
       <Card>
@@ -44,7 +40,7 @@ export function FindingCard({ index, finding, showErrors, canRemove, onChange, o
          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-6">
             <div className="flex flex-col gap-2 md:col-span-2">
                <Label htmlFor={`${prefix}-nopol`}>No Polisi/Unit</Label>
-               <Select value={finding.noPolisi} onValueChange={handleNoPolisiChange}>
+               <Select value={finding.noPolisi} onValueChange={(noPolisi) => update({ noPolisi })}>
                   <SelectTrigger id={`${prefix}-nopol`} className="w-full" aria-invalid={invalid(finding.noPolisi)}>
                      <SelectValue placeholder="Pilih unit" />
                   </SelectTrigger>
@@ -65,8 +61,8 @@ export function FindingCard({ index, finding, showErrors, canRemove, onChange, o
                   </SelectTrigger>
                   <SelectContent position="popper">
                      <SelectGroup>
-                        {drivers.map((d) => (
-                           <SelectItem key={d.nama} value={d.nama}>{d.nama}</SelectItem>
+                        {drivers.map((name) => (
+                           <SelectItem key={name} value={name}>{name}</SelectItem>
                         ))}
                      </SelectGroup>
                   </SelectContent>

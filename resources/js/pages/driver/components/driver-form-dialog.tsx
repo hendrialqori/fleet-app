@@ -8,7 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useFormErrors } from '@/hooks/use-form-errors';
-import { initials } from '@/lib/utils';
+import { getInitials } from '@/lib/format';
 import type { Driver } from '@/types/driver';
 import type { SubmitHelpers } from '@/types/rbac';
 import { createDriverSchema, updateDriverSchema, type DriverFormField, type DriverFormValues } from '../schema/driver';
@@ -124,7 +124,7 @@ export function DriverFormDialog({ driver, open, onOpenChange, onSubmit }: Drive
                             file={values.photo}
                             currentUrl={values.removePhoto ? null : (driver?.photo_url ?? null)}
                             alt={`foto ${values.fullname || 'pengemudi'}`}
-                            fallback={initials(values.fullname) || '?'}
+                            fallback={getInitials(values.fullname)}
                             error={form.errors.photo}
                             onSelect={selectPhoto}
                             onRemove={removePhoto}

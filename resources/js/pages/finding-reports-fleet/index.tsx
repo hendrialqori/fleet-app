@@ -1,101 +1,134 @@
-import { useEffect, useRef, useState } from "react";
-import { FileText } from "lucide-react";
-import { format } from "date-fns";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-   Table,
-   TableBody,
-   TableCell,
-   TableHead,
-   TableHeader,
-   TableRow,
-} from "@/components/ui/table";
-import { DateRangePicker, getCurrentMonthRange, type DateRange } from "@/components/date-range-picker";
-import AppMainLayout from "@/layouts/app/app-main-layout";
-import { FindingReportSheet } from "./components/finding-report-sheet";
-import { PdfPreviewSheet } from "./components/pdf-preview-sheet";
-import { nextId, type FindingReport } from "./components/types";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { router } from '@inertiajs/react';
+import { FileText } from 'lucide-react';
+import { useState } from 'react';
 
-export default function Page() {
-   // Sementara disimpan di state lokal (hilang saat refresh) sampai endpoint backend tersedia
-   const [reports, setReports] = useState<FindingReport[]>([]);
-   const [preview, setPreview] = useState<FindingReport | null>(null);
-   const [range, setRange] = useState<DateRange | undefined>(() => getCurrentMonthRange());
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DateRangePicker } from '@/components/date-range-picker';
+import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
+import { useDialogState } from '@/hooks/use-dialog-state';
+import AppMainLayout from '@/layouts/app/app-main-layout';
+import { FindingReportSheet } from './components/finding-report-sheet';
+import { PdfPreviewSheet } from './components/pdf-preview-sheet';
+import { ReportTable } from './components/report-table';
+import type { FindingReport } from './components/types';
+import { useReportFilters } from './hooks/use-report-filters';
 
-   // Filter berdasarkan tanggal laporan disimpan, sama dengan yang tampil di tabel
-   const filteredReports = range?.from
-      ? reports.filter((report) => {
-         const from = format(range.from!, "yyyy-MM-dd");
-         const to = format(range.to ?? range.from!, "yyyy-MM-dd");
-         const tanggal = format(report.createdAt, "yyyy-MM-dd");
-         return tanggal >= from && tanggal <= to;
-      })
-      : reports;
+type PageProps = {
+    reports: FindingReport[];
+    // Pilihan di form temuan: no polisi (tabel vehicles) dan nama driver (tabel drivers)
+    vehicles: string[];
+    drivers: string[];
+};
 
-   const reportsRef = useRef(reports);
-   reportsRef.current = reports;
-   useEffect(() => () => reportsRef.current.forEach((report) => URL.revokeObjectURL(report.url)), []);
+/**
+ * Unggah PDF laporan yang sudah jadi (sesuai App\Http\Requests\FindingReport\FindingReportRequest).
+ * Dibungkus Promise agar sheet form bisa menunggu hasilnya sebelum ditutup.
+ */
+const uploadReport = (file: File) =>
+    new Promise<void>((resolve, reject) => {
+        let settled = false;
 
-   return (
-      <AppMainLayout>
-         <Card>
-            <CardHeader>
-               <CardTitle>Laporan Temuan</CardTitle>
-               <CardDescription>Daftar laporan temuan monitoring cartrack dalam format PDF</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-               <div className="flex flex-wrap items-center justify-between gap-2">
-                  <DateRangePicker value={range} onChange={setRange} />
-                  <FindingReportSheet
-                     onSave={({ periode, fileName, blob }) =>
-                        setReports((list) => [
-                           { id: nextId(), periode, fileName, url: URL.createObjectURL(blob), createdAt: new Date() },
-                           ...list,
-                        ])
-                     }
-                  />
-               </div>
-               <Table>
-                  <TableHeader>
-                     <TableRow>
-                        <TableHead className="w-48">Tanggal</TableHead>
-                        <TableHead>File Temuan</TableHead>
-                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                     {filteredReports.length === 0 && (
-                        <TableRow>
-                           <TableCell colSpan={2} className="py-10 text-center text-muted-foreground">
-                              {reports.length === 0 ? "Belum ada laporan temuan" : "Tidak ada laporan pada rentang tanggal ini"}
-                           </TableCell>
-                        </TableRow>
-                     )}
-                     {filteredReports.map((report) => (
-                        <TableRow key={report.id}>
-                           <TableCell className="font-medium whitespace-nowrap">{format(report.createdAt, "dd/MM/yyyy HH:mm:ss")}</TableCell>
-                           <TableCell>
-                              <Button
-                                 type="button"
-                                 variant="outline"
-                                 size="sm"
-                                 onClick={() => setPreview(report)}
-                                 className="inline-flex items-center gap-2 text-left"
-                              >
-                                 <FileText className="size-4 shrink-0 text-red-600" />
-                                 {report.fileName}
-                                 <Badge>Preview</Badge>
-                              </Button>
-                           </TableCell>
-                        </TableRow>
-                     ))}
-                  </TableBody>
-               </Table>
-            </CardContent>
-         </Card>
+        router.post(
+            route('finding-reports.store'),
+            { file },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                forceFormData: true,
+                onSuccess: () => {
+                    settled = true;
+                    resolve();
+                },
+                onError: (errors) => {
+                    settled = true;
+                    reject(new Error(errors.file ?? 'Gagal menyimpan laporan. Coba lagi.'));
+                },
+                // Mis. koneksi terputus: tidak ada onSuccess maupun onError
+                onFinish: () => {
+                    if (!settled) reject(new Error('Gagal mengunggah laporan. Periksa koneksi lalu coba lagi.'));
+                },
+            },
+        );
+    });
 
-         <PdfPreviewSheet report={preview} onOpenChange={(open) => !open && setPreview(null)} />
-      </AppMainLayout>
-   );
+export default function Page({ reports, vehicles, drivers }: PageProps) {
+    const filters = useReportFilters(reports);
+    const [preview, setPreview] = useState<FindingReport | null>(null);
+    const deleteDialog = useDialogState<FindingReport>();
+    const [deleting, setDeleting] = useState(false);
+
+    // Dialog konfirmasi tetap terbuka dengan spinner sampai request selesai
+    const deleteReport = (report: FindingReport) =>
+        router.delete(route('finding-reports.destroy', report.id), {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                deleteDialog.close();
+            },
+        });
+
+    const pendingDelete = deleteDialog.data;
+
+    return (
+        <AppMainLayout>
+            {/* Latar abu-abu memenuhi area konten: selebar (layout memberi margin mx-5) dan setinggi sisa layar (flex-1) */}
+            <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
+                <div className="flex flex-col gap-6">
+                    <PageHeader
+                        breadcrumb={['Laporan', 'Temuan Admin Fleet']}
+                        title="Laporan Temuan"
+                        description="Daftar laporan temuan monitoring cartrack dalam format PDF"
+                        actions={<FindingReportSheet vehicles={vehicles} drivers={drivers} onSave={uploadReport} />}
+                    />
+
+                    <section aria-label="Daftar laporan temuan" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
+                        {/* Laporan tidak punya status, jadi toolbar hanya berisi filter tanggal */}
+                        <div className="flex justify-end border-b border-[#ECECEF] px-5 py-3">
+                            <DateRangePicker
+                                value={filters.range}
+                                onChange={filters.setRange}
+                                placeholder="Semua tanggal"
+                                className="w-full sm:w-72"
+                            />
+                        </div>
+
+                        {filters.rows.length > 0 ? (
+                            <ReportTable reports={filters.rows} onPreview={setPreview} onDelete={deleteDialog.open} />
+                        ) : reports.length === 0 ? (
+                            <EmptyState
+                                icon={FileText}
+                                title="Belum ada laporan temuan"
+                                description="Buat laporan pertama dengan tombol Buat Laporan Temuan."
+                            />
+                        ) : (
+                            <EmptyState
+                                title="Tidak ada laporan pada rentang tanggal ini"
+                                description="Coba rentang tanggal lain atau tampilkan semua tanggal."
+                                action={{ label: 'Tampilkan semua tanggal', onClick: filters.showAllDates }}
+                            />
+                        )}
+
+                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
+                            Menampilkan {filters.rows.length} dari {reports.length} laporan
+                        </footer>
+                    </section>
+                </div>
+            </div>
+
+            <PdfPreviewSheet report={preview} onOpenChange={(open) => !open && setPreview(null)} />
+            <ConfirmDialog
+                title="Hapus laporan temuan?"
+                description={pendingDelete ? `${pendingDelete.file_name} akan dihapus beserta file PDF-nya. Aksi ini tidak dapat diurungkan.` : ''}
+                confirmLabel="Hapus"
+                destructive
+                open={deleteDialog.isOpen}
+                onOpenChange={deleteDialog.onOpenChange}
+                loading={deleting}
+                onConfirm={() => pendingDelete && deleteReport(pendingDelete)}
+            />
+        </AppMainLayout>
+    );
 }

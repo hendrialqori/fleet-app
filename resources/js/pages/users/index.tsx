@@ -12,7 +12,7 @@ import type { SharedData } from '@/types';
 import type { Role, SubmitHelpers, User } from '@/types/rbac';
 import { CreateUserDialog } from './components/create-user-dialog';
 import { EditUserDialog } from './components/edit-user-dialog';
-import type { UserAction } from './components/user-row';
+import type { UserAction } from './components/user-table';
 import { UserTable } from './components/user-table';
 import { UserToolbar } from './components/user-toolbar';
 import { useUserFilters } from './hooks/use-user-filters';
@@ -100,8 +100,8 @@ export default function Page({ users, roles }: PageProps) {
 
     return (
         <AppMainLayout>
-            {/* Latar abu-abu selebar area konten (layout memberi margin mx-5) */}
-            <div className="-mx-5 min-h-full bg-[#F7F7F8] px-5 py-6 sm:px-8">
+            {/* Latar abu-abu memenuhi area konten: selebar (layout memberi margin mx-5) dan setinggi sisa layar (flex-1) */}
+            <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
                 <div className="flex flex-col gap-6">
                     <PageHeader
                         breadcrumb={['Hak Akses', 'User']}

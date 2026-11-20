@@ -1,7 +1,7 @@
-import { usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useUrlSearch } from '@/hooks/use-url-search';
 import type { Role, User } from '@/types/rbac';
 import { ALL_ROLES, DEFAULT_FILTERS, filtersToSearch, filterUsers, parseFilters, type StatusTab } from '../lib/filters';
 
@@ -18,8 +18,6 @@ const SEARCH_DEBOUNCE_MS = 200;
  * <UserTable users={filters.rows} ... />
  */
 export function useUserFilters(users: User[], roles: Role[]) {
-    const page = usePage();
-
     // Nilai awal dibaca sekali dari URL; role yang tidak dikenal dianggap "semua role"
     const [initialFilters] = useState(() => parseFilters(window.location.search));
     const [tab, setTab] = useState<StatusTab>(initialFilters.tab);
@@ -32,15 +30,7 @@ export function useUserFilters(users: User[], roles: Role[]) {
     const { rows, counts } = useMemo(() => filterUsers(users, filters, roleId), [users, filters, roleId]);
     const isFiltered = filters.tab !== DEFAULT_FILTERS.tab || filters.q.trim() !== '' || filters.role !== ALL_ROLES;
 
-    // Tulis filter ke URL tanpa kunjungan baru. history.state milik Inertia dipertahankan;
-    // page.url ikut dipantau karena redirect setelah aksi (mis. /users) menghapus query string.
-    useEffect(() => {
-        const target = window.location.pathname + filtersToSearch(filters);
-
-        if (target === window.location.pathname + window.location.search) return;
-
-        window.history.replaceState(window.history.state, '', target);
-    }, [filters, page.url]);
+    useUrlSearch(filtersToSearch(filters));
 
     const resetFilters = () => {
         setTab(DEFAULT_FILTERS.tab);

@@ -15,14 +15,13 @@ export type Finding = {
    nota: Attachment | null;
 };
 
-// Laporan yang sudah disimpan. Sementara url berupa blob URL lokal,
-// nanti diganti path file dari server
+// Laporan yang sudah disimpan di server (lihat App\Http\Controllers\FindingReport\FindingReportController)
 export type FindingReport = {
-   id: string;
-   periode: string;
-   fileName: string;
-   url: string;
-   createdAt: Date;
+   id: number;
+   file_name: string; // contoh "form-temuan-monitoring-cartrack-2026-11-20.pdf"
+   period: string | null; // yyyy-MM-dd dari nama file
+   file_url: string;
+   created_at: string | null; // ISO datetime
 };
 
 let lastId = 0;

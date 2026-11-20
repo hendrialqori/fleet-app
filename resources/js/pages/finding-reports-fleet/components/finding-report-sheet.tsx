@@ -16,6 +16,12 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FindingCard } from "./finding-card";
 import { createFinding, isFindingValid, type Finding } from "./types";
 
+// Sama dengan App\Http\Requests\FindingReport\FindingReportRequest::MAX_FILE_KB (10 MB)
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+const formatFileSize = (bytes: number) =>
+   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
 const revokeFinding = (finding: Finding) => {
    finding.cartrack.forEach((image) => URL.revokeObjectURL(image.url));
    if (finding.nota) URL.revokeObjectURL(finding.nota.url);
@@ -25,16 +31,23 @@ const revokeFinding = (finding: Finding) => {
 const loadPdfModule = () => import("./export-finding-report");
 
 type FindingReportSheetProps = {
-   onSave: (report: { periode: string; fileName: string; blob: Blob }) => void;
+   // Pilihan no polisi & nama driver dari tabel vehicles dan drivers
+   vehicles: string[];
+   drivers: string[];
+   // Unggah PDF yang sudah jadi; promise ditolak dengan pesan error jika gagal
+   onSave: (file: File) => Promise<void>;
 };
 
-export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
+export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportSheetProps) {
    const [open, setOpen] = useState(false);
    const [periode, setPeriode] = useState("");
    const [findings, setFindings] = useState<Finding[]>(() => [createFinding()]);
    const [showErrors, setShowErrors] = useState(false);
-   const [busy, setBusy] = useState<"export" | "save" | null>(null);
+   const [busy, setBusy] = useState<"export" | "prepare" | "save" | null>(null);
    const [confirm, setConfirm] = useState<"reset" | "save" | null>(null);
+   // PDF yang sudah dibuat & dikompres, menunggu konfirmasi sebelum diunggah
+   const [prepared, setPrepared] = useState<File | null>(null);
+   const [saveError, setSaveError] = useState<string | null>(null);
 
    const isValid = Boolean(periode) && findings.every(isFindingValid);
 
@@ -51,6 +64,8 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
       setPeriode("");
       setFindings([createFinding()]);
       setShowErrors(false);
+      setPrepared(null);
+      setSaveError(null);
    };
 
    const validate = () => {
@@ -70,14 +85,43 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
       }
    };
 
-   const handleSave = async () => {
-      setBusy("save");
+   // Buat & kompres PDF dulu agar ukuran file bisa ditampilkan di dialog konfirmasi
+   const handlePrepare = async () => {
+      if (!validate()) return;
+
+      setSaveError(null);
+      setBusy("prepare");
+
       try {
          const { generateFindingReport, getReportFileName } = await loadPdfModule();
          const blob = await generateFindingReport(periode, findings);
-         onSave({ periode, fileName: getReportFileName(periode), blob });
+         const file = new File([blob], getReportFileName(periode), { type: "application/pdf" });
+
+         if (file.size > MAX_FILE_BYTES) {
+            setSaveError(`Ukuran PDF ${formatFileSize(file.size)} melebihi batas 10 MB. Kurangi jumlah atau ukuran gambar lampiran.`);
+            return;
+         }
+
+         setPrepared(file);
+         setConfirm("save");
+      } catch {
+         setSaveError("Gagal membuat PDF. Periksa gambar lampiran lalu coba lagi.");
+      } finally {
+         setBusy(null);
+      }
+   };
+
+   const handleSave = async () => {
+      if (!prepared) return;
+
+      setBusy("save");
+
+      try {
+         await onSave(prepared);
          reset();
          setOpen(false);
+      } catch (error) {
+         setSaveError(error instanceof Error ? error.message : "Gagal menyimpan laporan. Coba lagi.");
       } finally {
          setBusy(null);
       }
@@ -91,7 +135,7 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
                Buat Laporan Temuan
             </Button>
          </SheetTrigger>
-         <SheetContent side="bottom" className="h-[83.333vh]! gap-0">
+         <SheetContent side="bottom" className="h-[95%]! gap-0">
             <SheetHeader className="border-b">
                <SheetTitle>Form Temuan Monitoring Cartrack</SheetTitle>
                <SheetDescription>Isi setiap temuan beserta lampiran dokumentasi, lalu export atau simpan sebagai PDF</SheetDescription>
@@ -115,6 +159,8 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
                         key={finding.id}
                         index={index}
                         finding={finding}
+                        vehicles={vehicles}
+                        drivers={drivers}
                         showErrors={showErrors}
                         canRemove={findings.length > 1}
                         onChange={updateFinding}
@@ -140,8 +186,10 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
                      <RotateCcw />
                      Reset
                   </Button>
-                  {showErrors && !isValid && (
+                  {showErrors && !isValid ? (
                      <p className="text-sm text-destructive">Lengkapi periode, no polisi, waktu, kendala, dan driver di setiap temuan.</p>
+                  ) : (
+                     saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>
                   )}
                </div>
                <div className="flex gap-2">
@@ -149,9 +197,9 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
                      {busy === "export" ? <Loader2 className="animate-spin" /> : <FileDown />}
                      {busy === "export" ? "Membuat PDF..." : "Export PDF"}
                   </Button>
-                  <Button type="button" disabled={busy !== null} onClick={() => validate() && setConfirm("save")}>
-                     {busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}
-                     {busy === "save" ? "Menyimpan..." : "Simpan"}
+                  <Button type="button" disabled={busy !== null} onClick={handlePrepare}>
+                     {busy === "prepare" || busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}
+                     {busy === "prepare" ? "Menyiapkan PDF..." : busy === "save" ? "Mengunggah..." : "Simpan"}
                   </Button>
                </div>
             </SheetFooter>
@@ -167,9 +215,15 @@ export function FindingReportSheet({ onSave }: FindingReportSheetProps) {
             />
             <ConfirmDialog
                open={confirm === "save"}
+               // ConfirmDialog menutup dialog sebelum memanggil onConfirm, jadi `prepared` tidak dikosongkan di sini;
+               // setiap klik Simpan membuat PDF baru dari isi form terbaru
                onOpenChange={(value) => setConfirm(value ? "save" : null)}
                title="Simpan laporan temuan?"
-               description={`Laporan berisi ${findings.length} temuan akan dibuat menjadi PDF dan disimpan ke daftar Laporan Temuan.`}
+               description={
+                  prepared
+                     ? `Laporan berisi ${findings.length} temuan akan diunggah sebagai PDF (${formatFileSize(prepared.size)}, sudah dikompres). Laporan yang disimpan tidak dapat diubah, hanya dapat dihapus.`
+                     : ""
+               }
                confirmLabel="Simpan"
                onConfirm={handleSave}
             />
