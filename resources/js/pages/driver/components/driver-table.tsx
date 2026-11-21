@@ -5,6 +5,7 @@ import { PhotoAvatar } from '@/components/photo-avatar';
 import { RelativeDate } from '@/components/relative-date';
 import { TableRowActions } from '@/components/table-row-actions';
 import { VerificationStatus } from '@/components/verification-status';
+import { usePermission } from '@/hooks/use-permission';
 import { getInitials } from '@/lib/format';
 import type { Driver } from '@/types/driver';
 
@@ -21,6 +22,9 @@ type DriverTableProps = {
 const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
 export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto }: DriverTableProps) {
+    // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
+    const { guard } = usePermission();
+
     return (
         <ListTable columns={COLUMNS} minWidth={720}>
             {drivers.map((driver) => (
@@ -48,14 +52,22 @@ export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto }: Drive
                     <ListCell>
                         <TableRowActions
                             label={driver.fullname}
-                            onEdit={() => onEdit(driver)}
+                            onEdit={guard('drivers:update', () => onEdit(driver))}
                             // Aktifkan untuk pengemudi belum aktif, Nonaktifkan untuk yang sudah aktif
                             actions={[
                                 driver.verified_at
-                                    ? { label: 'Nonaktifkan', icon: <BadgeX />, onSelect: () => onAction('deactivate', driver) }
-                                    : { label: 'Aktifkan', icon: <BadgeCheck />, onSelect: () => onAction('verify', driver) },
+                                    ? {
+                                          label: 'Nonaktifkan',
+                                          icon: <BadgeX />,
+                                          onSelect: guard('drivers:update', () => onAction('deactivate', driver)),
+                                      }
+                                    : {
+                                          label: 'Aktifkan',
+                                          icon: <BadgeCheck />,
+                                          onSelect: guard('drivers:update', () => onAction('verify', driver)),
+                                      },
                             ]}
-                            onDelete={() => onAction('delete', driver)}
+                            onDelete={guard('drivers:delete', () => onAction('delete', driver))}
                         />
                     </ListCell>
                 </ListRow>

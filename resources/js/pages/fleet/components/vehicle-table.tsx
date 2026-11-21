@@ -4,6 +4,7 @@ import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { PhotoAvatar } from '@/components/photo-avatar';
 import { RelativeDate } from '@/components/relative-date';
 import { TableRowActions } from '@/components/table-row-actions';
+import { usePermission } from '@/hooks/use-permission';
 import type { Vehicle } from '@/types/vehicle';
 
 type VehicleTableProps = {
@@ -13,11 +14,14 @@ type VehicleTableProps = {
     onPreviewPhoto: (vehicle: Vehicle) => void;
 };
 
-const COLUMNS = [{ label: 'Kendaraan' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
+const COLUMNS = [{ label: 'Kendaraan' }, { label: 'Lokasi' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
 export function VehicleTable({ vehicles, onEdit, onDelete, onPreviewPhoto }: VehicleTableProps) {
+    // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
+    const { guard } = usePermission();
+
     return (
-        <ListTable columns={COLUMNS} minWidth={600}>
+        <ListTable columns={COLUMNS} minWidth={760}>
             {vehicles.map((vehicle) => (
                 <ListRow key={vehicle.id}>
                     <ListCell>
@@ -34,11 +38,16 @@ export function VehicleTable({ vehicles, onEdit, onDelete, onPreviewPhoto }: Veh
                             </div>
                         </div>
                     </ListCell>
+                    <ListCell>{vehicle.location_name ?? <span className="text-muted-foreground">-</span>}</ListCell>
                     <ListCell>
                         <RelativeDate value={vehicle.created_at} />
                     </ListCell>
                     <ListCell>
-                        <TableRowActions label={vehicle.plate_number} onEdit={() => onEdit(vehicle)} onDelete={() => onDelete(vehicle)} />
+                        <TableRowActions
+                            label={vehicle.plate_number}
+                            onEdit={guard('vehicles:update', () => onEdit(vehicle))}
+                            onDelete={guard('vehicles:delete', () => onDelete(vehicle))}
+                        />
                     </ListCell>
                 </ListRow>
             ))}

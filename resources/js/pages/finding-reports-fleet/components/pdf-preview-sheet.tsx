@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import { Guard } from "@/components/guard";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatTanggal, type FindingReport } from "./types";
@@ -20,12 +21,14 @@ export function PdfPreviewSheet({ report, onOpenChange }: PdfPreviewSheetProps) 
                   </SheetDescription>
                </div>
                {report && (
-                  <Button variant="outline" size="sm" asChild>
-                     <a href={report.file_url} download={report.file_name}>
-                        <Download />
-                        Unduh
-                     </a>
-                  </Button>
+                  <Guard allow="finding-reports:export">
+                     <Button variant="outline" size="sm" asChild>
+                        <a href={report.file_url} download={report.file_name}>
+                           <Download />
+                           Unduh
+                        </a>
+                     </Button>
+                  </Guard>
                )}
             </SheetHeader>
             {report && <iframe src={report.file_url} title={report.file_name} className="w-full flex-1 bg-muted" />}

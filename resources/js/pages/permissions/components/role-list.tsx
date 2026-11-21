@@ -8,7 +8,8 @@ type RoleListProps = {
    selectedId: number;
    isDirty: (roleId: number) => boolean;
    onSelect: (roleId: number) => void;
-   onEdit: (role: Role) => void;
+   // Tanpa onEdit tombol edit disembunyikan (user tanpa permission permissions:update)
+   onEdit?: (role: Role) => void;
 };
 
 export function RoleList({ roles, selectedId, isDirty, onSelect, onEdit }: RoleListProps) {
@@ -37,16 +38,18 @@ export function RoleList({ roles, selectedId, isDirty, onSelect, onEdit }: RoleL
                   </span>
                   {role.description && <span className="text-xs text-muted-foreground">{role.description}</span>}
                </button>
-               <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="absolute top-1.5 right-1.5"
-                  aria-label={`Edit role ${role.name}`}
-                  onClick={() => onEdit(role)}
-               >
-                  <Pencil />
-               </Button>
+               {onEdit && (
+                  <Button
+                     type="button"
+                     variant="ghost"
+                     size="icon-sm"
+                     className="absolute top-1.5 right-1.5"
+                     aria-label={`Edit role ${role.name}`}
+                     onClick={() => onEdit(role)}
+                  >
+                     <Pencil />
+                  </Button>
+               )}
             </div>
          ))}
       </nav>

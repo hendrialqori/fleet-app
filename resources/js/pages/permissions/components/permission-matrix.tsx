@@ -7,6 +7,8 @@ type PermissionMatrixProps = {
    // permission_id yang dicentang untuk role terpilih
    value: ReadonlySet<number>;
    onChange: (value: Set<number>) => void;
+   // true = hanya lihat (user tanpa permission permissions:update)
+   disabled?: boolean;
 };
 
 type CheckState = boolean | "indeterminate";
@@ -17,7 +19,7 @@ const checkState = (ids: number[], value: ReadonlySet<number>): CheckState => {
    return count === ids.length ? true : "indeterminate";
 };
 
-export function PermissionMatrix({ permissions, value, onChange }: PermissionMatrixProps) {
+export function PermissionMatrix({ permissions, value, onChange, disabled = false }: PermissionMatrixProps) {
    const resources = getResources(permissions);
    const actions = sortActions(permissions.map((row) => row.action));
    const find = (resource: string, action: string) => permissions.find((row) => row.resource === resource && row.action === action);
@@ -45,6 +47,7 @@ export function PermissionMatrix({ permissions, value, onChange }: PermissionMat
                      <TableHead key={action} className="w-24 text-center">
                         <label className="inline-flex cursor-pointer items-center gap-2 capitalize">
                            <Checkbox
+disabled={disabled}
                               checked={checkState(ids, value)}
                               onCheckedChange={(checked) => setMany(ids, checked)}
                               aria-label={`${action} semua resource`}
@@ -69,6 +72,7 @@ export function PermissionMatrix({ permissions, value, onChange }: PermissionMat
                            <TableCell key={action} className="text-center">
                               {permission ? (
                                  <Checkbox
+disabled={disabled}
                                     className="mx-auto"
                                     checked={value.has(permission.id)}
                                     onCheckedChange={(checked) => setMany([permission.id], checked)}
@@ -82,6 +86,7 @@ export function PermissionMatrix({ permissions, value, onChange }: PermissionMat
                      })}
                      <TableCell className="text-center">
                         <Checkbox
+disabled={disabled}
                            className="mx-auto"
                            checked={checkState(rowIds, value)}
                            onCheckedChange={(checked) => setMany(rowIds, checked)}

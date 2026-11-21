@@ -56,14 +56,33 @@ class User extends Authenticatable
     }
 
     /**
+     * User dengan role super admin (config rbac.super_admin_role) lolos semua permission.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(config('rbac.super_admin_role'));
+    }
+
+    /**
+     * Cek permission dalam bentuk "{resource}:{action}", contoh "drivers:create". Dipakai middleware "permission".
+     */
+    public function allows(string $permission): bool
+    {
+        [$resource, $action] = array_pad(explode(':', $permission, 2), 2, '');
+
+        return $this->isSuperAdmin() || $this->hasPermission($resource, $action);
+    }
+
+    /**
      * Semua permission dari role-role user, contoh ["driver:create", "driver:read"].
+     * Super admin mendapat semua permission yang terdaftar.
      *
      * @return list<string>
      */
     public function permissionKeys(): array
     {
         return Permission::query()
-            ->whereHas('roles.users', fn ($q) => $q->whereKey($this->getKey()))
+            ->unless($this->isSuperAdmin(), fn ($query) => $query->whereHas('roles.users', fn ($q) => $q->whereKey($this->getKey())))
             ->orderBy('resource')
             ->orderBy('action')
             ->get(['resource', 'action'])

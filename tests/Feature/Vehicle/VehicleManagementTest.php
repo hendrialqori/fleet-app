@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\Location;
 use App\Models\Vehicle;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake('public');
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(superAdmin());
 });
 
 test('guests cannot open the vehicle page', function () {
@@ -165,4 +165,34 @@ test('deleting a vehicle also deletes its photo', function () {
 
     expect(Vehicle::find($vehicle->id))->toBeNull();
     Storage::disk('public')->assertMissing('vehicles/lama.jpg');
+});
+
+test('a vehicle can be placed at a location and the list shows the location name', function () {
+    $location = Location::factory()->create(['name' => 'Cabang Pontianak']);
+    Location::factory()->create(['name' => 'Cabang Singkawang']);
+
+    $this->post('/vehicles', ['plate_number' => 'KB 8082 CG', 'brand_model' => 'Hino 135 HD', 'location_id' => $location->id])
+        ->assertSessionHasNoErrors();
+
+    expect(Vehicle::sole()->location_id)->toBe($location->id);
+
+    $this->get('/vehicles')->assertInertia(fn (Assert $page) => $page
+        ->where('vehicles.0.location_id', $location->id)
+        ->where('vehicles.0.location_name', 'Cabang Pontianak')
+        ->where('locations', [['id' => $location->id, 'name' => 'Cabang Pontianak'], ['id' => $location->id + 1, 'name' => 'Cabang Singkawang']]));
+});
+
+test('a vehicle location is optional and can be cleared', function () {
+    $vehicle = Vehicle::factory()->for(Location::factory())->create();
+
+    // Form mengirim string kosong untuk "Tanpa lokasi"
+    $this->put("/vehicles/{$vehicle->id}", ['plate_number' => $vehicle->plate_number, 'brand_model' => $vehicle->brand_model, 'location_id' => ''])
+        ->assertSessionHasNoErrors();
+
+    expect($vehicle->fresh()->location_id)->toBeNull();
+});
+
+test('an unknown vehicle location is rejected', function () {
+    $this->post('/vehicles', ['plate_number' => 'KB 8082 CG', 'brand_model' => 'Hino 135 HD', 'location_id' => 999])
+        ->assertSessionHasErrors(['location_id' => 'Lokasi tidak ditemukan.']);
 });

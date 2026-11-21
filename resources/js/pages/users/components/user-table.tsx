@@ -5,6 +5,7 @@ import { RelativeDate } from '@/components/relative-date';
 import { TableRowActions } from '@/components/table-row-actions';
 import { Badge } from '@/components/ui/badge';
 import { VerificationStatus } from '@/components/verification-status';
+import { usePermission } from '@/hooks/use-permission';
 import type { Role, User } from '@/types/rbac';
 import { UserAvatar } from './user-avatar';
 
@@ -22,6 +23,9 @@ type UserTableProps = {
 const COLUMNS = [{ label: 'Pengguna' }, { label: 'Role' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
 export function UserTable({ users, roles, currentUserId, onEdit, onAction }: UserTableProps) {
+    // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
+    const { guard } = usePermission();
+
     return (
         <ListTable columns={COLUMNS}>
             {users.map((user) => {
@@ -67,14 +71,22 @@ export function UserTable({ users, roles, currentUserId, onEdit, onAction }: Use
                         <ListCell>
                             <TableRowActions
                                 label={user.name}
-                                onEdit={() => onEdit(user)}
+                                onEdit={guard('users:update', () => onEdit(user))}
                                 // Verifikasi untuk user belum aktif, Nonaktifkan untuk user yang sudah aktif
                                 actions={[
                                     user.email_verified_at
-                                        ? { label: 'Nonaktifkan', icon: <BadgeX />, onSelect: () => onAction('deactivate', user) }
-                                        : { label: 'Verifikasi', icon: <BadgeCheck />, onSelect: () => onAction('verify', user) },
+                                        ? {
+                                              label: 'Nonaktifkan',
+                                              icon: <BadgeX />,
+                                              onSelect: guard('users:update', () => onAction('deactivate', user)),
+                                          }
+                                        : {
+                                              label: 'Verifikasi',
+                                              icon: <BadgeCheck />,
+                                              onSelect: guard('users:update', () => onAction('verify', user)),
+                                          },
                                 ]}
-                                onDelete={() => onAction('delete', user)}
+                                onDelete={guard('users:delete', () => onAction('delete', user))}
                             />
                         </ListCell>
                     </ListRow>

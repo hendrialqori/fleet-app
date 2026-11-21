@@ -29,9 +29,21 @@ class UserRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($user?->id),
             ],
-            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8'],
+            // Sama dengan PASSWORD_RULES di pages/users/schema/user.ts: minimal 8 karakter, karakter spesial, huruf besar
+            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[^A-Za-z0-9]/'],
             'role_ids' => ['required', 'array', 'min:1'],
             'role_ids.*' => ['integer', 'distinct', Rule::exists('roles', 'id')],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.regex' => 'Password harus mengandung minimal 1 huruf besar dan 1 karakter spesial.',
         ];
     }
 }

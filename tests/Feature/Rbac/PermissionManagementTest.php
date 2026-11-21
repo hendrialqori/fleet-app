@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    $this->actingAs(User::factory()->make());
+    $this->actingAs(superAdmin());
 });
 
 function createResource(string $resource, array $actions): array
@@ -26,8 +26,10 @@ test('permission page shows roles, permissions and role permissions', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('permissions', false) // halaman berada di pages/permissions/index.tsx
-            ->has('roles', 1)
-            ->has('permissions', 2)
+            // Termasuk role super admin milik user yang login
+            ->has('roles', 2)
+            // 2 di atas + 9 dari migration (resource locations & permissions, finding-reports:export)
+            ->has('permissions', 11)
             ->has('rolePermissions', 1)
             ->where('rolePermissions.0.permission_id', $permissions['read']->id));
 });

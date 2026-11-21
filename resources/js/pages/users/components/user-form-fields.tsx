@@ -66,9 +66,8 @@ export function UserFormFields({ values, errors, roles, passwordPlaceholder, onC
                aria-invalid={!!errors.password}
                onChange={(event) => onChange("password", event.target.value)}
             />
-            {errors.password && <FieldError>{errors.password}</FieldError>}
-            {/* Indikator kekuatan muncul saat password diketik */}
-            <PasswordStrengthMeter password={values.password} />
+            {/* Error password ditampilkan lewat poin yang belum terpenuhi (merah), bukan teks di bawah input */}
+            <PasswordStrengthMeter password={values.password} invalid={!!errors.password} />
          </Field>
          <FieldSet data-invalid={!!errors.roles}>
             <FieldLegend variant="label">Role</FieldLegend>

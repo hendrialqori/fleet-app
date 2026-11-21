@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FilterTabs } from '@/components/filter-tabs';
+import { Guard } from '@/components/guard';
 import { PageHeader } from '@/components/page-header';
 import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
 import { SearchInput } from '@/components/search-input';
@@ -112,10 +113,12 @@ export default function Page({ drivers }: PageProps) {
                         title="Pengemudi"
                         description="Kelola akun login aplikasi pengemudi"
                         actions={
-                            <Button type="button" onClick={() => formDialog.open(null)}>
-                                <Plus />
-                                Tambah Pengemudi
-                            </Button>
+                            <Guard allow="drivers:create">
+                                <Button type="button" onClick={() => formDialog.open(null)}>
+                                    <Plus />
+                                    Tambah Pengemudi
+                                </Button>
+                            </Guard>
                         }
                     />
 

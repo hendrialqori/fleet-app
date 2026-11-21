@@ -2,7 +2,6 @@
 
 use App\Models\Driver;
 use App\Models\FindingReport;
-use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -10,7 +9,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake('public');
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(superAdmin());
 });
 
 function fakeReportPdf(string $name = 'form-temuan-monitoring-cartrack-2026-11-20.pdf', int $kilobytes = 200): UploadedFile

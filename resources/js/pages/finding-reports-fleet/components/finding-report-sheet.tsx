@@ -13,6 +13,7 @@ import {
    SheetTrigger,
 } from "@/components/ui/sheet";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Guard } from "@/components/guard";
 import { FindingCard } from "./finding-card";
 import { createFinding, isFindingValid, type Finding } from "./types";
 
@@ -193,10 +194,12 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
                   )}
                </div>
                <div className="flex gap-2">
-                  <Button type="button" variant="outline" disabled={busy !== null} onClick={handleExport}>
-                     {busy === "export" ? <Loader2 className="animate-spin" /> : <FileDown />}
-                     {busy === "export" ? "Membuat PDF..." : "Export PDF"}
-                  </Button>
+                  <Guard allow="finding-reports:export">
+                     <Button type="button" variant="outline" disabled={busy !== null} onClick={handleExport}>
+                        {busy === "export" ? <Loader2 className="animate-spin" /> : <FileDown />}
+                        {busy === "export" ? "Membuat PDF..." : "Export PDF"}
+                     </Button>
+                  </Guard>
                   <Button type="button" disabled={busy !== null} onClick={handlePrepare}>
                      {busy === "prepare" || busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}
                      {busy === "prepare" ? "Menyiapkan PDF..." : busy === "save" ? "Mengunggah..." : "Simpan"}

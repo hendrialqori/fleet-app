@@ -1,4 +1,3 @@
-import { Check, X } from "lucide-react";
 import { cn } from "cn";
 import { PASSWORD_RULES, passwordStrength, type PasswordStrength } from "../schema/user";
 
@@ -8,8 +7,8 @@ const LEVELS: Record<Exclude<PasswordStrength, null>, { label: string; bars: num
    strong: { label: "Strong", bars: 3, color: "bg-green-600", text: "text-green-600" },
 };
 
-// Indikator kekuatan password + checklist poin yang sudah/belum terpenuhi
-export function PasswordStrengthMeter({ password }: { password: string }) {
+// Indikator kekuatan password + daftar poin; saat invalid, poin yang belum terpenuhi ditandai merah
+export function PasswordStrengthMeter({ password, invalid = false }: { password: string; invalid?: boolean }) {
    const strength = passwordStrength(password);
    const level = strength ? LEVELS[strength] : null;
 
@@ -25,12 +24,11 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
                {level?.label ?? "Belum memenuhi"}
             </span>
          </div>
-         <ul className="flex flex-col gap-1 text-xs">
+         <ul className="flex list-disc flex-col gap-1 pl-4 text-xs">
             {PASSWORD_RULES.map((rule) => {
                const passed = rule.test(password);
                return (
-                  <li key={rule.key} className={cn("flex items-center gap-1.5", passed ? "text-green-600" : "text-muted-foreground")}>
-                     {passed ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                  <li key={rule.key} className={cn(passed ? "text-green-600" : invalid ? "text-destructive" : "text-muted-foreground")}>
                      {rule.label}
                   </li>
                );
