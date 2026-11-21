@@ -12,6 +12,8 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { usePermission } from "@/hooks/use-permission"
+import type { PermissionKey } from "@/lib/permissions"
 import { GalleryVerticalEndIcon, ChartSpline, Database, ShieldCheck, ClipboardListIcon } from "lucide-react"
 
 // This is sample data.
@@ -57,7 +59,7 @@ const data = {
       items: [
          {
           title: "Log Aktivitas Pengemudi",
-          url: "/activity-logs",
+          url: "/driver-logs",
         },
         {
           title: "Temuan Admin Fleet",
@@ -84,6 +86,10 @@ const data = {
           title: "Pengemudi",
           url: "/drivers",
         },
+        {
+          title: "Lokasi",
+          url: "/locations",
+        },
       ],
     },
     {
@@ -94,7 +100,7 @@ const data = {
       ),
       items: [
         {
-          title: "User",
+          title: "Users",
           url: "/users",
         },
         {
@@ -106,14 +112,34 @@ const data = {
   ],
 }
 
+// Permission "read" yang dibutuhkan setiap halaman (sama dengan middleware route di routes/web.php).
+// Halaman yang tidak terdaftar di sini (mis. Dashboard) selalu tampil.
+const READ_PERMISSION_BY_URL: Record<string, PermissionKey> = {
+  "/driver-logs": "driver-logs:read",
+  "/finding-reports": "finding-reports:read",
+  "/vehicles": "vehicles:read",
+  "/drivers": "drivers:read",
+  "/locations": "locations:read",
+  "/users": "users:read",
+  "/permissions": "permissions:read",
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { can } = usePermission()
+
+  // Sembunyikan menu tanpa permission read, lalu grup yang submenunya habis tersaring
+  const canOpen = (url: string) => !READ_PERMISSION_BY_URL[url] || can(READ_PERMISSION_BY_URL[url])
+  const navMain = data.navMain
+    .map((item) => (item.items ? { ...item, items: item.items.filter((subItem) => canOpen(subItem.url)) } : item))
+    .filter((item) => (item.items ? item.items.length > 0 : canOpen(item.url)))
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <TeamSwitcher teams={data.teams} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navMain} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

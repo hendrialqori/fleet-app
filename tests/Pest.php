@@ -1,7 +1,11 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -56,4 +60,36 @@ function something()
 function fakePhoto(string $name, int $kilobytes = 100): UploadedFile
 {
     return UploadedFile::fake()->create($name, $kilobytes, 'image/jpeg');
+}
+
+/**
+ * User aktif dengan role super admin (config rbac.super_admin_role): lolos semua permission route.
+ * Dipakai test domain yang tidak sedang menguji permission.
+ */
+function superAdmin(): User
+{
+    $user = User::factory()->create();
+    $user->roles()->attach(Role::firstOrCreate(['name' => config('rbac.super_admin_role')]));
+
+    return $user;
+}
+
+/**
+ * User aktif dengan satu role yang hanya punya permission tertentu, contoh ['drivers:read'].
+ *
+ * @param  list<string>  $permissions
+ */
+function userWithPermissions(array $permissions): User
+{
+    $role = Role::create(['name' => 'role-'.Str::lower(Str::random(8))]);
+
+    foreach ($permissions as $key) {
+        [$resource, $action] = explode(':', $key);
+        $role->permissions()->attach(Permission::firstOrCreate(['resource' => $resource, 'action' => $action]));
+    }
+
+    $user = User::factory()->create();
+    $user->roles()->attach($role);
+
+    return $user;
 }

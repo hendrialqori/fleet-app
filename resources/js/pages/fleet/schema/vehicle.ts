@@ -28,6 +28,8 @@ export const vehicleSchema = z.object({
                 .regex(PLATE_PATTERN, 'Format nomor polisi tidak valid. Contoh: KB 8082 CG'),
         ),
     brandModel: z.string().trim().min(1, 'Merek & model wajib diisi').max(255, 'Merek & model maksimal 255 karakter'),
+    // null = tanpa lokasi
+    locationId: z.number().nullable(),
     photo: photoFileSchema,
     // true = hapus foto lama saat edit
     removePhoto: z.boolean(),
@@ -35,12 +37,13 @@ export const vehicleSchema = z.object({
 
 export type VehicleFormValues = z.output<typeof vehicleSchema>;
 
-export type VehicleFormField = 'plateNumber' | 'brandModel' | 'photo';
+export type VehicleFormField = 'plateNumber' | 'brandModel' | 'locationId' | 'photo';
 
 // Key error dari server (snake_case) ke field form
 export const VEHICLE_ERROR_MAP: Record<string, VehicleFormField> = {
     plate_number: 'plateNumber',
     brand_model: 'brandModel',
+    location_id: 'locationId',
     remove_photo: 'photo',
     removePhoto: 'photo',
 };

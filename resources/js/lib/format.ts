@@ -35,6 +35,11 @@ export function formatRelative(date: Date | string, now: Date = new Date()): str
     return `${differenceInCalendarYears(now, value)} tahun lalu`;
 }
 
+/** Tanggal tanpa jam untuk tabel, contoh "13/11/2026" */
+export function formatDate(date: Date | string): string {
+    return format(typeof date === 'string' ? new Date(date) : date, 'dd/MM/yyyy');
+}
+
 /** Tanggal lengkap untuk tabel, contoh "13/11/2026 17:05" */
 export function formatDateTime(date: Date | string): string {
     return format(typeof date === 'string' ? new Date(date) : date, 'dd/MM/yyyy HH:mm');

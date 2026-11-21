@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { Guard } from '@/components/guard';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
@@ -108,10 +109,12 @@ export default function Page({ users, roles }: PageProps) {
                         title="User"
                         description="Kelola akun pengguna aplikasi beserta role-nya"
                         actions={
-                            <Button type="button" onClick={() => createDialog.open(null)}>
-                                <Plus />
-                                Tambah User
-                            </Button>
+                            <Guard allow="users:create">
+                                <Button type="button" onClick={() => createDialog.open(null)}>
+                                    <Plus />
+                                    Tambah User
+                                </Button>
+                            </Guard>
                         }
                     />
 

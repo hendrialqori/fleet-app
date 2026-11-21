@@ -8,7 +8,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 /**
  * Schema foto opsional dari input file dengan batas ukuran tertentu; null = tidak ada file baru.
  *
- * @example createPhotoFileSchema(5) // foto log aktivitas (ActivityLog), maks 5 MB
+ * @example createPhotoFileSchema(5) // foto log aktivitas (DriverLog), maks 5 MB
  */
 export const createPhotoFileSchema = (maxMb: number) =>
     z

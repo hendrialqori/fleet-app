@@ -6,8 +6,9 @@ import { getResources, sortActions, type PermissionRow } from "./types";
 
 type ResourceTableProps = {
    permissions: PermissionRow[];
-   onEdit: (resource: ResourceFormValues) => void;
-   onDelete: (resource: string) => void;
+   // Tanpa onEdit / onDelete aksinya disembunyikan (user tanpa permission)
+   onEdit?: (resource: ResourceFormValues) => void;
+   onDelete?: (resource: string) => void;
 };
 
 // Daftar resource beserta action-nya; dialog edit & hapus dibuka oleh halaman
@@ -43,8 +44,8 @@ export function ResourceTable({ permissions, onEdit, onDelete }: ResourceTablePr
                   <TableCell className="text-right">
                      <RowActionsMenu
                         label={resource}
-                        onEdit={() => onEdit({ resource, actions: actionsOf(resource) })}
-                        onDelete={() => onDelete(resource)}
+                        onEdit={onEdit && (() => onEdit({ resource, actions: actionsOf(resource) }))}
+                        onDelete={onDelete && (() => onDelete(resource))}
                      />
                   </TableCell>
                </TableRow>

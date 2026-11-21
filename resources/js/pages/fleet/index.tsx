@@ -4,27 +4,33 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { Guard } from '@/components/guard';
 import { PageHeader } from '@/components/page-header';
 import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
-import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import type { LocationOption } from '@/types/location';
 import type { SubmitHelpers } from '@/types/rbac';
 import type { Vehicle } from '@/types/vehicle';
 import { VehicleFormDialog } from './components/vehicle-form-dialog';
 import { VehicleTable } from './components/vehicle-table';
+import { VehicleToolbar } from './components/vehicle-toolbar';
 import { useVehicleFilters } from './hooks/use-vehicle-filters';
 import type { VehicleFormValues } from './schema/vehicle';
 
 type PageProps = {
     vehicles: Vehicle[];
+    // Pilihan lokasi untuk form & filter (tabel locations)
+    locations: LocationOption[];
 };
 
 // Bentuk body request sesuai App\Http\Requests\Vehicle\VehicleRequest (dikirim sebagai multipart karena ada file)
-const toPayload = ({ plateNumber, brandModel, photo, removePhoto }: VehicleFormValues) => ({
+const toPayload = ({ plateNumber, brandModel, locationId, photo, removePhoto }: VehicleFormValues) => ({
     plate_number: plateNumber,
     brand_model: brandModel,
+    // String kosong = tanpa lokasi (server mengubahnya menjadi null); null bisa tidak terkirim di multipart
+    location_id: locationId ?? '',
     ...(photo ? { photo } : {}),
     remove_photo: removePhoto,
 });
@@ -38,8 +44,8 @@ const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     onError: setErrors,
 });
 
-export default function Page({ vehicles }: PageProps) {
-    const filters = useVehicleFilters(vehicles);
+export default function Page({ vehicles, locations }: PageProps) {
+    const filters = useVehicleFilters(vehicles, locations);
 
     const formDialog = useDialogState<Vehicle>();
     const deleteDialog = useDialogState<Vehicle>();
@@ -81,24 +87,23 @@ export default function Page({ vehicles }: PageProps) {
                         title="Kendaraan"
                         description="Kelola data kendaraan armada"
                         actions={
-                            <Button type="button" onClick={() => formDialog.open(null)}>
-                                <Plus />
-                                Tambah Kendaraan
-                            </Button>
+                            <Guard allow="vehicles:create">
+                                <Button type="button" onClick={() => formDialog.open(null)}>
+                                    <Plus />
+                                    Tambah Kendaraan
+                                </Button>
+                            </Guard>
                         }
                     />
 
                     <section aria-label="Daftar kendaraan" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
-                        {/* Kendaraan tidak punya status, jadi toolbar hanya berisi pencarian */}
-                        <div className="flex justify-end border-b border-[#ECECEF] px-5 py-3">
-                            <SearchInput
-                                id="vehicle-search"
-                                label="Cari kendaraan"
-                                placeholder="Cari nomor polisi atau merek…"
-                                value={filters.query}
-                                onChange={filters.setQuery}
-                            />
-                        </div>
+                        <VehicleToolbar
+                            query={filters.query}
+                            location={filters.location}
+                            locations={locations}
+                            onQueryChange={filters.setQuery}
+                            onLocationChange={filters.setLocation}
+                        />
 
                         {filters.rows.length > 0 ? (
                             <VehicleTable
@@ -116,8 +121,8 @@ export default function Page({ vehicles }: PageProps) {
                         ) : (
                             <EmptyState
                                 title="Tidak ada kendaraan yang cocok"
-                                description="Coba nomor polisi atau merek lain."
-                                action={filters.isFiltered ? { label: 'Reset pencarian', onClick: filters.resetFilters } : undefined}
+                                description="Coba nomor polisi, merek, atau lokasi lain."
+                                action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
                             />
                         )}
 
@@ -138,6 +143,7 @@ export default function Page({ vehicles }: PageProps) {
             <VehicleFormDialog
                 key={formDialog.key}
                 vehicle={formDialog.data}
+                locations={locations}
                 open={formDialog.isOpen}
                 onOpenChange={formDialog.onOpenChange}
                 onSubmit={saveVehicle}

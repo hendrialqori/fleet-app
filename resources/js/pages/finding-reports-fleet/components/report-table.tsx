@@ -3,6 +3,7 @@ import { Download, Eye, FileText } from 'lucide-react';
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
 import { TableRowActions } from '@/components/table-row-actions';
+import { usePermission } from '@/hooks/use-permission';
 import { formatTanggal, type FindingReport } from './types';
 
 type ReportTableProps = {
@@ -22,6 +23,9 @@ const download = (report: FindingReport) => {
 };
 
 export function ReportTable({ reports, onPreview, onDelete }: ReportTableProps) {
+    // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
+    const { guard } = usePermission();
+
     return (
         <ListTable columns={COLUMNS} minWidth={640}>
             {reports.map((report) => (
@@ -52,9 +56,9 @@ export function ReportTable({ reports, onPreview, onDelete }: ReportTableProps) 
                             label={report.file_name}
                             actions={[
                                 { label: 'Lihat', icon: <Eye />, onSelect: () => onPreview(report) },
-                                { label: 'Unduh', icon: <Download />, onSelect: () => download(report) },
+                                { label: 'Unduh', icon: <Download />, onSelect: guard('finding-reports:export', () => download(report)) },
                             ]}
-                            onDelete={() => onDelete(report)}
+                            onDelete={guard('finding-reports:delete', () => onDelete(report))}
                         />
                     </ListCell>
                 </ListRow>

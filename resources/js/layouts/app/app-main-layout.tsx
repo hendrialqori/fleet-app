@@ -12,8 +12,10 @@ export default function AppMainLayout({ children }: { children: React.ReactNode 
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      {/* min-w-0: konten lebar (tabel) digulir di dalam kartunya, tidak melebarkan seluruh halaman */}
+      <SidebarInset className="min-w-0">
+        {/* Sticky: header tetap terlihat saat halaman digulir; latar diisi agar konten tidak tembus di belakangnya */}
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center justify-between gap-2 px-4 w-full">
             <SidebarTrigger className="-ml-1" />
             <Button variant="outline" className="relative">

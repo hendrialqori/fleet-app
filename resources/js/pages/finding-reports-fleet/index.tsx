@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateRangePicker } from '@/components/date-range-picker';
 import { EmptyState } from '@/components/empty-state';
+import { Guard } from '@/components/guard';
 import { PageHeader } from '@/components/page-header';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
@@ -81,7 +82,11 @@ export default function Page({ reports, vehicles, drivers }: PageProps) {
                         breadcrumb={['Laporan', 'Temuan Admin Fleet']}
                         title="Laporan Temuan"
                         description="Daftar laporan temuan monitoring cartrack dalam format PDF"
-                        actions={<FindingReportSheet vehicles={vehicles} drivers={drivers} onSave={uploadReport} />}
+                        actions={
+                            <Guard allow="finding-reports:create">
+                                <FindingReportSheet vehicles={vehicles} drivers={drivers} onSave={uploadReport} />
+                            </Guard>
+                        }
                     />
 
                     <section aria-label="Daftar laporan temuan" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">

@@ -1,10 +1,12 @@
 <?php
 
-use App\Http\Controllers\ActivityLog\ActivityLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Driver\DriverController;
 use App\Http\Controllers\Driver\DriverVerificationController;
+use App\Http\Controllers\DriverLog\DriverLogController;
 use App\Http\Controllers\FindingReport\FindingReportController;
+use App\Http\Controllers\Location\LocationController;
 use App\Http\Controllers\Rbac\PermissionController;
 use App\Http\Controllers\Rbac\PermissionResourceController;
 use App\Http\Controllers\Rbac\RoleController;
@@ -13,7 +15,6 @@ use App\Http\Controllers\Rbac\UserController;
 use App\Http\Controllers\Rbac\UserVerificationController;
 use App\Http\Controllers\Vehicle\VehicleController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('sign-in', [AuthenticatedSessionController::class, 'create'])->name('sign-in');
@@ -23,40 +24,56 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('sign-out', [AuthenticatedSessionController::class, 'destroy'])->name('sign-out');
 
-    Route::get('/', function () {
-        return redirect()->route('activity-logs.index');
-    })->name('home');
+    // Dashboard bisa dibuka semua user; isinya mengikuti permission (lihat DashboardController)
+    Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    /*
+     * Permission dicek per route lewat middleware "permission:{resource}:{action}" (EnsureUserHasPermission):
+     * index = read, store = create, update = update, destroy = delete. Super admin selalu lolos.
+     */
+    $crud = fn (string $name, string $controller, string $resource) => Route::resource($name, $controller)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middlewareFor('index', "permission:{$resource}:read")
+        ->middlewareFor('store', "permission:{$resource}:create")
+        ->middlewareFor('update', "permission:{$resource}:update")
+        ->middlewareFor('destroy', "permission:{$resource}:delete");
 
     // Log aktivitas pengemudi: daftar (filter & pagination di server), tambah & ubah foto (pengemudi kendala upload di PWA), hapus
-    Route::resource('activity-logs', ActivityLogController::class)->only(['index', 'store', 'update', 'destroy']);
+    $crud('driver-logs', DriverLogController::class, 'driver-logs');
 
     // Laporan temuan admin fleet: hanya tambah & hapus file PDF (tidak ada edit)
-    Route::resource('finding-reports', FindingReportController::class)->only(['index', 'store', 'update', 'destroy']);
+    $crud('finding-reports', FindingReportController::class, 'finding-reports');
 
-    Route::get('cartrack-monitoring', function () {
-        return Inertia::render('cartrack-monitoring');
-    })->name('cartrack-monitoring');
+    $crud('vehicles', VehicleController::class, 'vehicles');
 
-    Route::resource('vehicles', VehicleController::class)->only(['index', 'store', 'update', 'destroy']);
+    // Lokasi cabang kendaraan; tidak bisa dihapus selama masih dipakai kendaraan
+    $crud('locations', LocationController::class, 'locations');
 
-    Route::resource('drivers', DriverController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::post('drivers/{driver}/verification', [DriverVerificationController::class, 'store'])->name('drivers.verification.store');
-    Route::delete('drivers/{driver}/verification', [DriverVerificationController::class, 'destroy'])->name('drivers.verification.destroy');
+    $crud('drivers', DriverController::class, 'drivers');
+    Route::middleware('permission:drivers:update')->group(function () {
+        Route::post('drivers/{driver}/verification', [DriverVerificationController::class, 'store'])->name('drivers.verification.store');
+        Route::delete('drivers/{driver}/verification', [DriverVerificationController::class, 'destroy'])->name('drivers.verification.destroy');
+    });
 
     // Hak Akses: user, role, resource & role_permissions
-    // TODO: tambahkan middleware permission per route (mis. can:user:create)
-    Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::post('users/{user}/verification', [UserVerificationController::class, 'store'])->name('users.verification.store');
-    Route::delete('users/{user}/verification', [UserVerificationController::class, 'destroy'])->name('users.verification.destroy');
+    $crud('users', UserController::class, 'users');
+    Route::middleware('permission:users:update')->group(function () {
+        Route::post('users/{user}/verification', [UserVerificationController::class, 'store'])->name('users.verification.store');
+        Route::delete('users/{user}/verification', [UserVerificationController::class, 'destroy'])->name('users.verification.destroy');
+    });
 
-    Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
-    Route::resource('roles', RoleController::class)->only(['store', 'update']);
-    Route::put('roles/{role}/permissions', [RolePermissionController::class, 'update'])->name('roles.permissions.update');
-    Route::post('permission-resources', [PermissionResourceController::class, 'store'])->name('permission-resources.store');
-    Route::put('permission-resources/{resource}', [PermissionResourceController::class, 'update'])->name('permission-resources.update');
-    Route::delete('permission-resources/{resource}', [PermissionResourceController::class, 'destroy'])->name('permission-resources.destroy');
+    Route::get('permissions', [PermissionController::class, 'index'])->middleware('permission:permissions:read')->name('permissions.index');
+    Route::middleware('permission:permissions:create')->group(function () {
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::post('permission-resources', [PermissionResourceController::class, 'store'])->name('permission-resources.store');
+    });
+    Route::middleware('permission:permissions:update')->group(function () {
+        Route::match(['put', 'patch'], 'roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::put('roles/{role}/permissions', [RolePermissionController::class, 'update'])->name('roles.permissions.update');
+        Route::put('permission-resources/{resource}', [PermissionResourceController::class, 'update'])->name('permission-resources.update');
+    });
+    Route::delete('permission-resources/{resource}', [PermissionResourceController::class, 'destroy'])
+        ->middleware('permission:permissions:delete')
+        ->name('permission-resources.destroy');
 });

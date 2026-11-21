@@ -34,6 +34,7 @@ class VehicleRequest extends FormRequest
                 Rule::unique(Vehicle::class)->ignore($vehicle?->id),
             ],
             'brand_model' => ['required', 'string', 'max:255'],
+            'location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_PHOTO_KB],
             'remove_photo' => ['boolean'],
         ];
@@ -51,6 +52,7 @@ class VehicleRequest extends FormRequest
             'plate_number.unique' => 'Nomor polisi sudah terdaftar.',
             'brand_model.required' => 'Merek & model wajib diisi.',
             'brand_model.max' => 'Merek & model maksimal 255 karakter.',
+            'location_id.exists' => 'Lokasi tidak ditemukan.',
             'photo.image' => 'Foto harus berupa gambar.',
             'photo.mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto maksimal 2 MB.',

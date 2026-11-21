@@ -2,7 +2,6 @@
 
 use App\Http\Requests\Driver\DriverLoginRequest;
 use App\Models\Driver;
-use App\Models\User;
 use App\Support\DriverToken;
 use Firebase\JWT\JWT;
 
@@ -118,7 +117,7 @@ test('a deactivated driver is rejected even with an unexpired token', function (
 });
 
 test('an admin session cannot access the driver API', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdmin())
         ->getJson('/api/driver/me')
         ->assertUnauthorized();
 });

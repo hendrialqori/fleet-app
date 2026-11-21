@@ -18,12 +18,12 @@ class DatabaseSeeder extends Seeder
 
         // User::factory(10)->create();
 
-        // Akun awal untuk login (password: "password"), sudah aktif dan berrole super-admin
+        // Akun awal untuk login (password: "password"), sudah aktif dan berrole super admin
         $user = User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
 
-        $user->roles()->syncWithoutDetaching(Role::where('name', 'super-admin')->pluck('id'));
+        $user->roles()->syncWithoutDetaching(Role::where('name', config('rbac.super_admin_role'))->pluck('id'));
     }
 }

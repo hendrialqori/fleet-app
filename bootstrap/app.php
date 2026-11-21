@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Tamu diarahkan ke halaman login, user yang sudah login tidak bisa membuka halaman login
         $middleware->redirectGuestsTo(fn () => route('sign-in'));
         $middleware->redirectUsersTo(fn () => route('home'));
+
+        // Permission per route, contoh ->middleware('permission:drivers:create')
+        $middleware->alias(['permission' => EnsureUserHasPermission::class]);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

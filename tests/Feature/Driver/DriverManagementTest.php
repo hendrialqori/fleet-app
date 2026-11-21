@@ -1,14 +1,13 @@
 <?php
 
 use App\Models\Driver;
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake('public');
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(superAdmin());
 });
 
 test('guests cannot open the driver page', function () {

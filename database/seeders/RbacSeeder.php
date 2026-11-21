@@ -14,17 +14,18 @@ class RbacSeeder extends Seeder
      * @var array<string, list<string>>
      */
     private const RESOURCES = [
-        'rekap' => ['read'],
-        'log-activity-driver' => ['create', 'read', 'update', 'delete'],
-        'finding-report-fleet' => ['create', 'read', 'update', 'delete'],
-        'fleet' => ['create', 'read', 'update', 'delete'],
-        'driver' => ['create', 'read', 'update', 'delete'],
-        'user' => ['create', 'read', 'update', 'delete'],
-        'permission' => ['create', 'read', 'update', 'delete'],
+        'driver-logs' => ['create', 'read', 'update', 'delete'],
+        'drivers' => ['create', 'read', 'update', 'delete'],
+        // export = unduh / export PDF laporan (hanya dicek di UI, file PDF tetap publik)
+        'finding-reports' => ['create', 'read', 'update', 'delete', 'export'],
+        'locations' => ['create', 'read', 'update', 'delete'],
+        'permissions' => ['create', 'read', 'update', 'delete'],
+        'users' => ['create', 'read', 'update', 'delete'],
+        'vehicles' => ['create', 'read', 'update', 'delete'],
     ];
 
     /**
-     * Seed permission awal dan role super-admin dengan semua permission.
+     * Seed permission awal dan role super admin (config rbac.super_admin_role) dengan semua permission.
      * Aman dijalankan berulang kali (idempotent).
      */
     public function run(): void
@@ -36,7 +37,7 @@ class RbacSeeder extends Seeder
         }
 
         $superAdmin = Role::firstOrCreate(
-            ['name' => 'super-admin'],
+            ['name' => config('rbac.super_admin_role')],
             ['description' => 'Akses penuh ke semua menu'],
         );
 

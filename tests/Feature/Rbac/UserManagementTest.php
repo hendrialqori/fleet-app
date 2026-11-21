@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    // User login tidak disimpan ke database agar tidak ikut terhitung di daftar user
-    $this->actingAs(User::factory()->make());
+    $this->actingAs(superAdmin());
 
     $this->admin = Role::create(['name' => 'admin-fleet']);
     $this->viewer = Role::create(['name' => 'supervisor']);
@@ -22,10 +21,10 @@ test('user list shows users with their role ids and all roles', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('users', false) // halaman berada di pages/users/index.tsx
-            ->has('users', 1)
-            ->where('users.0.name', 'Andi')
-            ->where('users.0.role_ids', [$this->admin->id, $this->viewer->id])
-            ->has('roles', 2));
+            // Termasuk user super admin yang login beserta role-nya
+            ->has('users', 2)
+            ->where('users', fn ($users) => collect($users)->firstWhere('name', 'Andi')['role_ids'] === [$this->admin->id, $this->viewer->id])
+            ->has('roles', 3));
 });
 
 test('user list shows when each user was verified, or null when not yet active', function () {
@@ -46,13 +45,13 @@ test('a user can be created with a hashed password and roles', function () {
     $this->post('/users', [
         'name' => 'Dewi',
         'email' => 'dewi@pb1.co.id',
-        'password' => 'rahasia123',
+        'password' => 'Rahasia123!',
         'role_ids' => [$this->admin->id],
     ])->assertSessionHasNoErrors()->assertRedirect('/users');
 
     $user = User::firstWhere('email', 'dewi@pb1.co.id');
 
-    expect(Hash::check('rahasia123', $user->password))->toBeTrue();
+    expect(Hash::check('Rahasia123!', $user->password))->toBeTrue();
     expect($user->roles->pluck('id')->all())->toBe([$this->admin->id]);
 });
 
@@ -62,7 +61,7 @@ test('creating a user validates the input', function (array $input, string $fiel
     $this->post('/users', [...[
         'name' => 'Dewi',
         'email' => 'dewi@pb1.co.id',
-        'password' => 'rahasia123',
+        'password' => 'Rahasia123!',
         'role_ids' => [1],
     ], ...$input])->assertSessionHasErrors($field);
 
@@ -72,7 +71,9 @@ test('creating a user validates the input', function (array $input, string $fiel
     'email not lowercase' => [['email' => 'Dewi@pb1.co.id'], 'email'],
     'invalid email' => [['email' => 'dewi@pb1'], 'email'],
     'missing password' => [['password' => ''], 'password'],
-    'short password' => [['password' => '123'], 'password'],
+    'short password' => [['password' => 'Ab!1'], 'password'],
+    'password without uppercase' => [['password' => 'rahasia123!'], 'password'],
+    'password without special character' => [['password' => 'Rahasia123'], 'password'],
     'no roles' => [['role_ids' => []], 'role_ids'],
     'unknown role' => [['role_ids' => [999]], 'role_ids.0'],
 ]);
@@ -101,11 +102,11 @@ test('updating a user with a new password replaces it', function () {
     $this->put("/users/{$user->id}", [
         'name' => $user->name,
         'email' => $user->email,
-        'password' => 'baru12345',
+        'password' => 'Baru12345!',
         'role_ids' => [$this->admin->id],
     ])->assertSessionHasNoErrors();
 
-    expect(Hash::check('baru12345', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('Baru12345!', $user->fresh()->password))->toBeTrue();
 });
 
 test('updating a user rejects an email used by another user', function () {

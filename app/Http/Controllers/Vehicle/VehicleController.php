@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vehicle;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Vehicle\VehicleRequest;
+use App\Models\Location;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -20,24 +21,29 @@ class VehicleController extends Controller
     public function index(): Response
     {
         $vehicles = Vehicle::query()
+            ->with('location:id,name')
             ->orderBy('plate_number')
-            ->get(['id', 'plate_number', 'brand_model', 'photo', 'created_at'])
+            ->get(['id', 'plate_number', 'brand_model', 'location_id', 'photo', 'created_at'])
             ->map(fn (Vehicle $vehicle) => [
                 'id' => $vehicle->id,
                 'plate_number' => $vehicle->plate_number,
                 'brand_model' => $vehicle->brand_model,
+                'location_id' => $vehicle->location_id,
+                'location_name' => $vehicle->location?->name,
                 'photo_url' => $vehicle->photo ? Storage::disk('public')->url($vehicle->photo) : null,
                 'created_at' => $vehicle->created_at?->toIso8601String(),
             ]);
 
         return Inertia::render('fleet', [
             'vehicles' => $vehicles,
+            // Pilihan lokasi di form & filter kendaraan
+            'locations' => Location::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(VehicleRequest $request): RedirectResponse
     {
-        $data = $request->safe()->only(['plate_number', 'brand_model']);
+        $data = $request->safe()->only(['plate_number', 'brand_model', 'location_id']);
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store(self::PHOTO_DIR, 'public');
@@ -52,7 +58,7 @@ class VehicleController extends Controller
     {
         $oldPhoto = $vehicle->photo;
 
-        $vehicle->fill($request->safe()->only(['plate_number', 'brand_model']));
+        $vehicle->fill($request->safe()->only(['plate_number', 'brand_model', 'location_id']));
 
         if ($request->hasFile('photo')) {
             $vehicle->photo = $request->file('photo')->store(self::PHOTO_DIR, 'public');

@@ -13,8 +13,9 @@ type RowActionsMenuProps = {
    label: string;
    // Aksi tambahan yang tampil di atas Edit / Hapus
    actions?: RowAction[];
-   onEdit: () => void;
-   onDelete: () => void;
+   // Tanpa onEdit / onDelete tombolnya disembunyikan (user tanpa permission); tanpa aksi sama sekali menu tidak tampil
+   onEdit?: () => void;
+   onDelete?: () => void;
 };
 
 // Menu aksi baris tabel (titik tiga -> Edit / Hapus), mengikuti gaya halaman Driver.
@@ -26,6 +27,8 @@ export function RowActionsMenu({ label, actions = [], onEdit, onDelete }: RowAct
       setOpen(false);
       action();
    };
+
+   if (actions.length === 0 && !onEdit && !onDelete) return null;
 
    return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -41,14 +44,18 @@ export function RowActionsMenu({ label, actions = [], onEdit, onDelete }: RowAct
                   {action.label}
                </Button>
             ))}
-            <Button variant="outline" className="justify-start" size="sm" onClick={run(onEdit)}>
-               <Pencil />
-               Edit
-            </Button>
-            <Button variant="outline" className="justify-start" size="sm" onClick={run(onDelete)}>
-               <Trash />
-               Hapus
-            </Button>
+            {onEdit && (
+               <Button variant="outline" className="justify-start" size="sm" onClick={run(onEdit)}>
+                  <Pencil />
+                  Edit
+               </Button>
+            )}
+            {onDelete && (
+               <Button variant="outline" className="justify-start" size="sm" onClick={run(onDelete)}>
+                  <Trash />
+                  Hapus
+               </Button>
+            )}
          </PopoverContent>
       </Popover>
    );
