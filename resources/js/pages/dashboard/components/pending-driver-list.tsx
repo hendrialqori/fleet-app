@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { UserCheck } from 'lucide-react';
 
 import { Guard } from '@/components/guard';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ export function PendingDriverList({ drivers }: { drivers: DashboardList<PendingD
     return (
         <DashboardPanel
             title="Menunggu aktivasi"
+            icon={UserCheck}
+            tone="violet"
             description="Pengemudi yang belum aktif"
             action={
                 // Tautan ke halaman driver hanya untuk yang boleh membukanya
@@ -30,7 +33,7 @@ export function PendingDriverList({ drivers }: { drivers: DashboardList<PendingD
                 <ul className="divide-y divide-[#F0F0F2]">
                     {drivers.data.map((driver) => (
                         <li key={driver.id} className="flex items-center gap-3 px-5 py-3">
-                            <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-medium text-violet-600">
                                 {getInitials(driver.fullname)}
                             </span>
                             <div className="min-w-0 flex-1">

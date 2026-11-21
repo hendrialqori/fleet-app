@@ -4,30 +4,22 @@ import * as React from "react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
-import { TeamSwitcher } from "@/components/team-switcher"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { usePermission } from "@/hooks/use-permission"
 import type { PermissionKey } from "@/lib/permissions"
-import { GalleryVerticalEndIcon, ChartSpline, Database, ShieldCheck, ClipboardListIcon } from "lucide-react"
+import { Link } from "@inertiajs/react"
+import { ChartSpline, Database, ShieldCheck, ClipboardListIcon } from "lucide-react"
 
-// This is sample data.
 const data = {
-  teams: [
-    {
-      name: "Acme Inc",
-      logo: (
-        <GalleryVerticalEndIcon
-        />
-      ),
-      plan: "Enterprise",
-    }
-  ],
   navMain: [
     {
       // Tanpa submenu: klik langsung membuka /dashboard
@@ -135,13 +127,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
+      <SidebarHeader className="border-b border-sidebar-border">
+        {/* Logo & nama aplikasi; klik membuka dashboard */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild tooltip="Fleet App">
+              <Link href="/dashboard">
+                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/5">
+                  <img src="/pb1.png" alt="Logo CV. Putra Borneo Satu" className="size-full object-contain" />
+                </div>
+                <div className="grid flex-1 text-left leading-tight">
+                  <span className="truncate font-heading text-sm font-semibold">CV. Putra Borneo Satu</span>
+                  <span className="truncate text-xs font-medium text-muted-foreground">Fleet App</span>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border">
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

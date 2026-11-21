@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ImageOff } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { LOG_PHOTOS } from '@/pages/driver-log/schema/driver-log';
@@ -17,6 +17,8 @@ export function IncompleteLogList({ logs, className }: { logs: DashboardList<Inc
     return (
         <DashboardPanel
             title="Log belum lengkap"
+            icon={ImageOff}
+            tone="amber"
             description="Hari ini"
             className={className}
             footer={logs.total > 0 ? `Menampilkan ${logs.data.length} dari ${logs.total} log` : undefined}
@@ -35,7 +37,7 @@ export function IncompleteLogList({ logs, className }: { logs: DashboardList<Inc
                                     </p>
                                     <div className="mt-1.5 flex flex-wrap gap-1">
                                         {log.missing.map((field) => (
-                                            <Badge key={field} variant="outline" className="font-normal">
+                                            <Badge key={field} variant="outline" className="border-amber-200 bg-amber-50 font-normal text-amber-700">
                                                 {PHOTO_LABELS[field]}
                                             </Badge>
                                         ))}

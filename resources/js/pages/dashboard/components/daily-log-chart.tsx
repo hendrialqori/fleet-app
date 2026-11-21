@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { ChartColumn } from 'lucide-react';
 import { useState } from 'react';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -9,7 +10,7 @@ import { DashboardPanel } from './dashboard-panel';
 
 type ChartRange = '7' | '30';
 
-const COMPLETE_COLOR = 'bg-green-600';
+const COMPLETE_COLOR = 'bg-emerald-500';
 const INCOMPLETE_COLOR = 'bg-amber-500';
 
 // Grafik batang bertumpuk jumlah log per hari (lengkap & belum lengkap), 7 atau 30 hari terakhir
@@ -25,6 +26,8 @@ export function DailyLogChart({ daily, className }: { daily: DailyLogCount[]; cl
     return (
         <DashboardPanel
             title="Log harian"
+            icon={ChartColumn}
+            tone="blue"
             description={`${total} log dalam ${range} hari terakhir`}
             className={className}
             action={

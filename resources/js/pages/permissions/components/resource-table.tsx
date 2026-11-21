@@ -18,7 +18,7 @@ export function ResourceTable({ permissions, onEdit, onDelete }: ResourceTablePr
 
    return (
       <Table>
-         <TableHeader>
+         <TableHeader className="bg-[#FAFAFB]">
             <TableRow>
                <TableHead>Resource</TableHead>
                <TableHead>Action</TableHead>
@@ -33,7 +33,7 @@ export function ResourceTable({ permissions, onEdit, onDelete }: ResourceTablePr
             )}
             {resources.map((resource) => (
                <TableRow key={resource}>
-                  <TableCell className="font-mono text-xs">{resource}</TableCell>
+                  <TableCell className="font-mono text-xs font-medium">{resource}</TableCell>
                   <TableCell>
                      <div className="flex flex-wrap gap-1">
                         {actionsOf(resource).map((action) => (
