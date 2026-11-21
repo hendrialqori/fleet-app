@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Plus, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDialogState } from "@/hooks/use-dialog-state";
 import { usePermission } from "@/hooks/use-permission";
@@ -27,6 +27,10 @@ type PageProps = {
 };
 
 const EMPTY = new Set<number>();
+
+// Tab bergaris bawah, sama dengan FilterTabs di halaman daftar
+const TAB_TRIGGER_CLASS =
+   "text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-0.5 pt-1 pb-3 font-normal data-[state=active]:bg-transparent data-[state=active]:shadow-none";
 
 const isSameSet = (a: ReadonlySet<number>, b: ReadonlySet<number>) => a.size === b.size && [...a].every((item) => b.has(item));
 
@@ -85,19 +89,31 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
 
    return (
       <AppMainLayout>
-         <Card>
-            <CardHeader>
-               <CardTitle>Permission</CardTitle>
-               <CardDescription>Kelola role, resource beserta action-nya, dan hak akses setiap role</CardDescription>
-            </CardHeader>
-            <CardContent>
-               <Tabs defaultValue="roles" className="gap-4">
-                  <TabsList>
-                     <TabsTrigger value="roles">Role & Permission</TabsTrigger>
-                     <TabsTrigger value="resources">Resource</TabsTrigger>
-                  </TabsList>
+         {/* Tata letak sama dengan halaman daftar: latar abu, header halaman, lalu kartu putih */}
+         <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
+            <div className="flex flex-col gap-6">
+               <PageHeader
+                  breadcrumb={["Hak Akses", "Permission"]}
+                  title="Permission"
+                  description="Kelola role, resource beserta action-nya, dan hak akses setiap role"
+               />
 
-                  <TabsContent value="roles" className="flex flex-col gap-6">
+               <section aria-label="Pengaturan permission" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
+               <Tabs defaultValue="roles" className="gap-0">
+                  <div className="border-b border-[#ECECEF] px-5 pt-3">
+                     <TabsList aria-label="Bagian halaman permission" className="h-auto gap-6 rounded-none bg-transparent p-0">
+                        {[
+                           { value: "roles", label: "Role & Permission" },
+                           { value: "resources", label: "Resource" },
+                        ].map((tab) => (
+                           <TabsTrigger key={tab.value} value={tab.value} className={TAB_TRIGGER_CLASS}>
+                              {tab.label}
+                           </TabsTrigger>
+                        ))}
+                     </TabsList>
+                  </div>
+
+                  <TabsContent value="roles" className="flex flex-col gap-6 p-5">
                      {role ? (
                         <>
                            <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
@@ -105,12 +121,20 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                                  {createRoleButton}
                                  <RoleList roles={roles} selectedId={role.id} isDirty={isDirty} onSelect={setSelectedId} onEdit={guard("permissions:update", editRoleDialog.open)} />
                               </div>
-                              <div className="flex min-w-0 flex-col gap-2">
-                                 <div>
-                                    <h2 className="font-medium">{role.name}</h2>
-                                    {role.description && <p className="text-sm text-muted-foreground">{role.description}</p>}
+                              <div className="flex min-w-0 flex-col gap-3">
+                                 <div className="flex flex-wrap items-end justify-between gap-2">
+                                    <div>
+                                       <h2 className="font-heading text-lg font-semibold">{role.name}</h2>
+                                       {role.description && <p className="text-sm text-muted-foreground">{role.description}</p>}
+                                    </div>
+                                    {/* Jumlah centang saat ini (termasuk yang belum disimpan) dari semua permission */}
+                                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                                       {draftOf(role.id).size} dari {permissions.length} permission aktif
+                                    </span>
                                  </div>
-                                 <PermissionMatrix permissions={permissions} value={draftOf(role.id)} onChange={updateDraft} disabled={!can("permissions:update")} />
+                                 <div className="overflow-hidden rounded-xl border border-[#ECECEF]">
+                                    <PermissionMatrix permissions={permissions} value={draftOf(role.id)} onChange={updateDraft} disabled={!can("permissions:update")} />
+                                 </div>
                                  {/* Aksi untuk centang matrix, tepat di bawah tabelnya; hanya untuk yang boleh mengubah */}
                                  <Guard allow="permissions:update">
                                     <div className="flex items-center justify-between gap-4 pt-2">
@@ -138,7 +162,7 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                      )}
                   </TabsContent>
 
-                  <TabsContent value="resources" className="flex flex-col gap-4">
+                  <TabsContent value="resources" className="flex flex-col gap-4 p-5">
                      <div className="flex items-center justify-between gap-4">
                         <p className="text-sm text-muted-foreground">
                            Setiap action pada resource menjadi satu permission, contoh <code className="font-mono">driver:create</code>
@@ -150,15 +174,18 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                            </Button>
                         </Guard>
                      </div>
-                     <ResourceTable
-                        permissions={permissions}
-                        onEdit={guard("permissions:update", editResourceDialog.open)}
-                        onDelete={guard("permissions:delete", deleteResourceDialog.open)}
-                     />
+                     <div className="overflow-hidden rounded-xl border border-[#ECECEF]">
+                        <ResourceTable
+                           permissions={permissions}
+                           onEdit={guard("permissions:update", editResourceDialog.open)}
+                           onDelete={guard("permissions:delete", deleteResourceDialog.open)}
+                        />
+                     </div>
                   </TabsContent>
                </Tabs>
-            </CardContent>
-         </Card>
+               </section>
+            </div>
+         </div>
 
          {/* ===== Dialog role ===== */}
          <CreateRoleDialog

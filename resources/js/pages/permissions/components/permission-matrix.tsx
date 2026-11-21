@@ -38,7 +38,7 @@ export function PermissionMatrix({ permissions, value, onChange, disabled = fals
 
    return (
       <Table>
-         <TableHeader>
+         <TableHeader className="bg-[#FAFAFB]">
             <TableRow>
                <TableHead>Resource</TableHead>
                {actions.map((action) => {
@@ -47,7 +47,7 @@ export function PermissionMatrix({ permissions, value, onChange, disabled = fals
                      <TableHead key={action} className="w-24 text-center">
                         <label className="inline-flex cursor-pointer items-center gap-2 capitalize">
                            <Checkbox
-disabled={disabled}
+                              disabled={disabled}
                               checked={checkState(ids, value)}
                               onCheckedChange={(checked) => setMany(ids, checked)}
                               aria-label={`${action} semua resource`}
@@ -65,14 +65,14 @@ disabled={disabled}
                const rowIds = idsWhere((row) => row.resource === resource);
                return (
                   <TableRow key={resource}>
-                     <TableCell className="font-mono text-xs">{resource}</TableCell>
+                     <TableCell className="font-mono text-xs font-medium">{resource}</TableCell>
                      {actions.map((action) => {
                         const permission = find(resource, action);
                         return (
                            <TableCell key={action} className="text-center">
                               {permission ? (
                                  <Checkbox
-disabled={disabled}
+                                    disabled={disabled}
                                     className="mx-auto"
                                     checked={value.has(permission.id)}
                                     onCheckedChange={(checked) => setMany([permission.id], checked)}
@@ -86,7 +86,7 @@ disabled={disabled}
                      })}
                      <TableCell className="text-center">
                         <Checkbox
-disabled={disabled}
+                           disabled={disabled}
                            className="mx-auto"
                            checked={checkState(rowIds, value)}
                            onCheckedChange={(checked) => setMany(rowIds, checked)}
