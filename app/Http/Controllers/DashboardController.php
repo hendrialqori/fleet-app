@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\DriverLog;
 use App\Models\Vehicle;
@@ -25,6 +26,11 @@ class DashboardController extends Controller
     private const LIST_LIMIT = 8;
 
     /**
+     * Jumlah aktivitas terbaru yang ditampilkan.
+     */
+    private const ACTIVITY_LIMIT = 10;
+
+    /**
      * Ringkasan dashboard. Setiap bagian hanya dihitung & dikirim jika user punya permission-nya,
      * selain itu bernilai null dan tidak ditampilkan.
      */
@@ -40,7 +46,33 @@ class DashboardController extends Controller
             'logs' => $can('driver-logs:read') ? $this->logSummary($today) : null,
             'idle_vehicles' => $can('vehicles:read') ? $this->idleVehicles($today) : null,
             'pending_drivers' => $can('drivers:update') ? $this->pendingDrivers() : null,
+            // Aktivitas semua user & driver hanya untuk super admin
+            'recent_activity' => $request->user()->isSuperAdmin() ? $this->recentActivity() : null,
         ]);
+    }
+
+    /**
+     * Aktivitas terbaru dari semua pelaku (user & driver), terbaru di atas.
+     *
+     * @return array{data: Collection<int, array<string, mixed>>, total: int}
+     */
+    private function recentActivity(): array
+    {
+        $logs = ActivityLog::query()
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(self::ACTIVITY_LIMIT)
+            ->get(['id', 'actor_type', 'action', 'module', 'description', 'created_at'])
+            ->map(fn (ActivityLog $log) => [
+                'id' => $log->id,
+                'actor_type' => $log->actor_type,
+                'action' => $log->action,
+                'module' => $log->module,
+                'description' => $log->description,
+                'created_at' => $log->created_at->toIso8601String(),
+            ]);
+
+        return ['data' => $logs, 'total' => ActivityLog::count()];
     }
 
     /**
@@ -114,11 +146,13 @@ class DashboardController extends Controller
             ->orderBy('last_used_at')
             ->orderBy('plate_number')
             ->limit(self::LIST_LIMIT)
-            ->get(['id', 'plate_number', 'brand_model'])
+            ->with('location:id,name')
+            ->get(['id', 'plate_number', 'brand_model', 'location_id'])
             ->map(fn (Vehicle $vehicle) => [
                 'id' => $vehicle->id,
                 'plate_number' => $vehicle->plate_number,
                 'brand_model' => $vehicle->brand_model,
+                'location' => $vehicle->location?->name,
                 'last_used' => $vehicle->last_used_at ? Carbon::parse($vehicle->last_used_at)->toDateString() : null,
             ]);
 
