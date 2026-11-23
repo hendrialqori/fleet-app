@@ -31,14 +31,16 @@ test('user list shows when each user was verified, or null when not yet active',
     User::factory()->create(['name' => 'Aktif', 'email_verified_at' => '2026-11-01 08:00:00']);
     User::factory()->unverified()->create(['name' => 'Baru']);
 
+    // Dicari per nama, bukan per urutan: list diurutkan nama dan super admin yang login
+    // (nama acak dari factory) ikut tampil, jadi posisinya bisa berubah
+    $verifiedAt = fn (array $users, string $name) => collect($users)->firstWhere('name', $name)['email_verified_at'];
+
     $this->get('/users')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('users', false)
-            ->where('users.0.name', 'Aktif')
-            ->where('users.0.email_verified_at', fn (string $value) => str_starts_with($value, '2026-11-01T08:00:00'))
-            ->where('users.1.name', 'Baru')
-            ->where('users.1.email_verified_at', null));
+            ->where('users', fn ($users) => str_starts_with($verifiedAt($users->all(), 'Aktif'), '2026-11-01T08:00:00')
+                && $verifiedAt($users->all(), 'Baru') === null));
 });
 
 test('a user can be created with a hashed password and roles', function () {
