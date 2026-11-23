@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\DriverLog;
+use App\Models\Location;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Carbon;
@@ -33,7 +35,46 @@ test('a user without permissions only gets the date and no dashboard sections', 
             ->where('today', '2026-11-21')
             ->where('logs', null)
             ->where('idle_vehicles', null)
-            ->where('pending_drivers', null));
+            ->where('pending_drivers', null)
+            ->where('recent_activity', null));
+});
+
+test('a super admin sees the 10 most recent activities of all users and drivers', function () {
+    $user = User::factory()->create();
+    $driver = Driver::factory()->create();
+
+    foreach (range(1, 12) as $minute) {
+        $log = new ActivityLog([
+            'actor_type' => $minute % 2 ? 'driver' : 'user',
+            'actor_id' => $minute % 2 ? $driver->id : $user->id,
+            'actor_name' => 'Pelaku',
+            'action' => 'update',
+            'module' => 'vehicle',
+            'description' => "aktivitas {$minute}",
+        ]);
+        $log->created_at = Carbon::parse('2026-11-21 08:00:00')->addMinutes($minute);
+        $log->save();
+    }
+
+    $this->actingAs(superAdmin())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('recent_activity.data', 10)
+            ->where('recent_activity.total', 12)
+            ->where('recent_activity.data.0.description', 'aktivitas 12')
+            ->where('recent_activity.data.0.actor_type', 'user')
+            ->where('recent_activity.data.0.action', 'update')
+            ->where('recent_activity.data.0.created_at', fn (string $value) => str_starts_with($value, '2026-11-21T08:12:00'))
+            ->where('recent_activity.data.1.actor_type', 'driver')
+            ->where('recent_activity.data.9.description', 'aktivitas 3'));
+});
+
+test('recent activity is hidden from users who are not super admin, even with every permission', function () {
+    $this->actingAs(userWithPermissions(['driver-logs:read', 'vehicles:read', 'drivers:update', 'users:logs', 'drivers:logs']))
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('recent_activity', null));
 });
 
 test('a log is complete with both odometer photos and fuel photos either both present or both absent', function (array $photos, array $missing) {
@@ -108,8 +149,8 @@ test('idle vehicles are those without a starting odometer photo today, never use
     $old = Vehicle::factory()->create(['plate_number' => 'KB 3 AA']);
     DriverLog::factory()->for($old)->create([...$withStart, 'created_at' => '2026-11-01 07:00:00']);
     DriverLog::factory()->for($old)->create(['odometer_start_photo' => null, 'created_at' => '2026-11-10 07:00:00']);
-    // Belum pernah dipakai
-    Vehicle::factory()->create(['plate_number' => 'KB 4 AA']);
+    // Belum pernah dipakai, dengan lokasi
+    Vehicle::factory()->create(['plate_number' => 'KB 4 AA', 'location_id' => Location::factory()->create(['name' => 'Pontianak'])->id]);
 
     $this->get('/dashboard')
         ->assertOk()
@@ -118,7 +159,9 @@ test('idle vehicles are those without a starting odometer photo today, never use
             ->where('idle_vehicles.total', 3)
             ->where('idle_vehicles.data.0.plate_number', 'KB 4 AA')
             ->where('idle_vehicles.data.0.last_used', null)
+            ->where('idle_vehicles.data.0.location', 'Pontianak')
             ->where('idle_vehicles.data.1.plate_number', 'KB 3 AA')
+            ->where('idle_vehicles.data.1.location', null)
             ->where('idle_vehicles.data.1.last_used', '2026-11-01')
             ->where('idle_vehicles.data.2.plate_number', 'KB 2 AA')
             ->where('idle_vehicles.data.2.last_used', '2026-11-20'));

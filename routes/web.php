@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLog\ActorActivityLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Driver\DriverController;
@@ -55,6 +56,10 @@ Route::middleware('auth')->group(function () {
         Route::post('drivers/{driver}/verification', [DriverVerificationController::class, 'store'])->name('drivers.verification.store');
         Route::delete('drivers/{driver}/verification', [DriverVerificationController::class, 'destroy'])->name('drivers.verification.destroy');
     });
+    // Log aktivitas satu driver (JSON untuk panel di halaman driver)
+    Route::get('drivers/{driver}/activity-logs', [ActorActivityLogController::class, 'driver'])
+        ->middleware('permission:drivers:logs')
+        ->name('drivers.activity-logs.index');
 
     // Hak Akses: user, role, resource & role_permissions
     $crud('users', UserController::class, 'users');
@@ -62,6 +67,10 @@ Route::middleware('auth')->group(function () {
         Route::post('users/{user}/verification', [UserVerificationController::class, 'store'])->name('users.verification.store');
         Route::delete('users/{user}/verification', [UserVerificationController::class, 'destroy'])->name('users.verification.destroy');
     });
+    // Log aktivitas satu user (JSON untuk panel di halaman user)
+    Route::get('users/{user}/activity-logs', [ActorActivityLogController::class, 'user'])
+        ->middleware('permission:users:logs')
+        ->name('users.activity-logs.index');
 
     Route::get('permissions', [PermissionController::class, 'index'])->middleware('permission:permissions:read')->name('permissions.index');
     Route::middleware('permission:permissions:create')->group(function () {

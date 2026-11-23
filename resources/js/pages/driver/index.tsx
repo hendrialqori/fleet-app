@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Plus, UserRound } from 'lucide-react';
 import { useState } from 'react';
 
+import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FilterTabs } from '@/components/filter-tabs';
@@ -48,6 +49,7 @@ export default function Page({ drivers }: PageProps) {
     const formDialog = useDialogState<Driver>();
     const confirmDialog = useDialogState<{ action: DriverAction; driver: Driver }>();
     const photoDialog = useDialogState<Driver>();
+    const activityDialog = useDialogState<Driver>();
     const [pending, setPending] = useState(false);
 
     const saveDriver = (values: DriverFormValues, helpers: SubmitHelpers) => {
@@ -143,7 +145,13 @@ export default function Page({ drivers }: PageProps) {
                         </div>
 
                         {filters.rows.length > 0 ? (
-                            <DriverTable drivers={filters.rows} onEdit={formDialog.open} onAction={confirmAction} onPreviewPhoto={photoDialog.open} />
+                            <DriverTable
+                                drivers={filters.rows}
+                                onEdit={formDialog.open}
+                                onAction={confirmAction}
+                                onPreviewPhoto={photoDialog.open}
+                                onShowActivity={activityDialog.open}
+                            />
                         ) : drivers.length === 0 ? (
                             <EmptyState
                                 icon={UserRound}
@@ -171,6 +179,13 @@ export default function Page({ drivers }: PageProps) {
                 src={photoDialog.data?.photo_url ?? null}
                 open={photoDialog.isOpen}
                 onOpenChange={photoDialog.onOpenChange}
+            />
+            <ActivityLogSheet
+                title={activityDialog.data?.fullname ?? ''}
+                description={activityDialog.data?.username}
+                url={activityDialog.data ? route('drivers.activity-logs.index', activityDialog.data.id) : null}
+                open={activityDialog.isOpen}
+                onOpenChange={activityDialog.onOpenChange}
             />
             <DriverFormDialog
                 key={formDialog.key}

@@ -1,4 +1,4 @@
-import { BadgeCheck, BadgeX } from 'lucide-react';
+import { BadgeCheck, BadgeX, History } from 'lucide-react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
@@ -18,11 +18,12 @@ type UserTableProps = {
     currentUserId: number | null;
     onEdit: (user: User) => void;
     onAction: (action: UserAction, user: User) => void;
+    onShowActivity: (user: User) => void;
 };
 
 const COLUMNS = [{ label: 'Pengguna' }, { label: 'Role' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-export function UserTable({ users, roles, currentUserId, onEdit, onAction }: UserTableProps) {
+export function UserTable({ users, roles, currentUserId, onEdit, onAction, onShowActivity }: UserTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -74,6 +75,11 @@ export function UserTable({ users, roles, currentUserId, onEdit, onAction }: Use
                                 onEdit={guard('users:update', () => onEdit(user))}
                                 // Verifikasi untuk user belum aktif, Nonaktifkan untuk user yang sudah aktif
                                 actions={[
+                                    {
+                                        label: 'Log aktivitas',
+                                        icon: <History />,
+                                        onSelect: guard('users:logs', () => onShowActivity(user)),
+                                    },
                                     user.email_verified_at
                                         ? {
                                               label: 'Nonaktifkan',

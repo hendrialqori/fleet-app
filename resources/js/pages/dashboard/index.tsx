@@ -2,11 +2,12 @@ import { LayoutDashboard } from 'lucide-react';
 
 import { EmptyState } from '@/components/empty-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
-import type { DashboardList, IdleVehicle, LogSummary, PendingDriver } from '@/types/dashboard';
+import type { DashboardList, IdleVehicle, LogSummary, PendingDriver, RecentActivity } from '@/types/dashboard';
 import { DailyLogChart } from './components/daily-log-chart';
 import { IdleVehicleList } from './components/idle-vehicle-list';
 import { IncompleteLogList } from './components/incomplete-log-list';
 import { PendingDriverList } from './components/pending-driver-list';
+import { RecentActivityList } from './components/recent-activity-list';
 import { SummaryCards } from './components/summary-cards';
 import { WelcomeHeader } from './components/welcome-header';
 
@@ -16,9 +17,17 @@ type PageProps = {
     logs: LogSummary | null;
     idle_vehicles: DashboardList<IdleVehicle> | null;
     pending_drivers: DashboardList<PendingDriver> | null;
+    // Hanya untuk super admin
+    recent_activity: DashboardList<RecentActivity> | null;
 };
 
-export default function Page({ today, logs, idle_vehicles: idleVehicles, pending_drivers: pendingDrivers }: PageProps) {
+export default function Page({
+    today,
+    logs,
+    idle_vehicles: idleVehicles,
+    pending_drivers: pendingDrivers,
+    recent_activity: recentActivity,
+}: PageProps) {
     const hasBottomRow = idleVehicles || pendingDrivers;
 
     return (
@@ -45,7 +54,9 @@ export default function Page({ today, logs, idle_vehicles: idleVehicles, pending
                         </div>
                     )}
 
-                    {!logs && !hasBottomRow && (
+                    {recentActivity && <RecentActivityList activities={recentActivity} />}
+
+                    {!logs && !hasBottomRow && !recentActivity && (
                         <section className="rounded-2xl border border-[#ECECEF] bg-white">
                             <EmptyState
                                 icon={LayoutDashboard}

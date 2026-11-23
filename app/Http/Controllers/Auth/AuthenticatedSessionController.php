@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,11 +25,18 @@ class AuthenticatedSessionController extends Controller
         // Cegah session fixation
         $request->session()->regenerate();
 
+        ActivityLogger::log('login', 'auth', 'login ke aplikasi');
+
         return redirect()->intended(route('home', absolute: false));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        // Dicatat sebelum logout agar pelakunya masih terbaca
+        if (Auth::guard('web')->check()) {
+            ActivityLogger::log('logout', 'auth', 'logout dari aplikasi');
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

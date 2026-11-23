@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\LogsActivity;
 use Database\Factories\DriverFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -14,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 class Driver extends Authenticatable
 {
     /** @use HasFactory<DriverFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     /**
      * verified_at sengaja tidak ada di sini; hanya diubah lewat aksi verifikasi admin (forceFill).
@@ -41,5 +42,44 @@ class Driver extends Authenticatable
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    public function activityModule(): string
+    {
+        return 'driver';
+    }
+
+    public function activityLabel(): string
+    {
+        return 'driver';
+    }
+
+    public function activityIdentity(): string
+    {
+        return "{$this->fullname} (username {$this->username})";
+    }
+
+    /**
+     * Password sengaja tidak dicatat.
+     *
+     * @return array<string, string>
+     */
+    public function activityFields(): array
+    {
+        return [
+            'username' => 'username',
+            'fullname' => 'nama',
+            'verified_at' => 'status',
+            'photo' => 'foto',
+        ];
+    }
+
+    public function activityValue(string $key, mixed $value): ?string
+    {
+        return match ($key) {
+            'verified_at' => $value ? 'aktif' : 'belum aktif',
+            'photo' => $value ? 'ada' : 'kosong',
+            default => null,
+        };
     }
 }

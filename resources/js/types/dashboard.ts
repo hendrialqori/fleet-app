@@ -2,6 +2,12 @@
 // Setiap bagian bernilai null jika user tidak punya permission-nya.
 
 import type { DriverLogPhotoField } from '@/pages/driver-log/schema/driver-log';
+import type { ActivityLogEntry } from '@/types/activity-log';
+
+// Aktivitas terbaru semua pelaku (hanya untuk super admin)
+export type RecentActivity = ActivityLogEntry & {
+    actor_type: 'user' | 'driver';
+};
 
 export type DashboardList<T> = {
     data: T[];
@@ -43,6 +49,7 @@ export type IdleVehicle = {
     id: number;
     plate_number: string;
     brand_model: string | null;
+    location: string | null; // nama lokasi; null jika belum diatur
     last_used: string | null; // yyyy-mm-dd; null jika belum pernah dipakai
 };
 

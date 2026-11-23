@@ -107,10 +107,12 @@ test('a new day starts a new log', function () {
 test('each driver has their own log for the day', function () {
     $this->post('/api/driver/activity-logs/today', ['plate_number' => 'KB 8546 YL'])->assertCreated();
 
-    // Di test, guard menyimpan pengemudi request sebelumnya; di aplikasi setiap request dimulai baru
+    $other = Driver::factory()->create();
+
+    // Di test, guard menyimpan pengemudi request sebelumnya (juga saat activity log membaca pelaku
+    // di luar request, mis. dari factory di atas); di aplikasi setiap request dimulai baru
     auth()->forgetGuards();
 
-    $other = Driver::factory()->create();
     $this->withToken(DriverToken::issue($other)['token'])
         ->getJson('/api/driver/activity-logs/today')
         ->assertExactJson(['log' => null]);
