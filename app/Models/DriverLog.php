@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\LogsActivity;
 use Carbon\CarbonInterface;
 use Database\Factories\DriverLogFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 class DriverLog extends Model
 {
     /** @use HasFactory<DriverLogFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $table = 'log_drivers';
 
@@ -75,6 +76,46 @@ class DriverLog extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    public function activityModule(): string
+    {
+        return 'driver-log';
+    }
+
+    public function activityLabel(): string
+    {
+        return 'log driver';
+    }
+
+    public function activityIdentity(): string
+    {
+        $driver = $this->driver?->fullname ?? 'driver terhapus';
+
+        return "milik {$driver} tanggal {$this->created_at?->format('d/m/Y')}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function activityFields(): array
+    {
+        return [
+            'vehicle_id' => 'kendaraan',
+            'odometer_start_photo' => 'foto odometer awal',
+            'odometer_end_photo' => 'foto odometer akhir',
+            'fuel_from_zero_photo' => 'foto BBM dari 0',
+            'fuel_receipt_photo' => 'foto nota BBM',
+        ];
+    }
+
+    public function activityValue(string $key, mixed $value): ?string
+    {
+        if ($key === 'vehicle_id') {
+            return $value ? (Vehicle::whereKey($value)->value('plate_number') ?? '-') : '-';
+        }
+
+        return in_array($key, self::PHOTO_COLUMNS, true) ? ($value ? 'ada' : 'kosong') : null;
     }
 
     /**

@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
@@ -47,6 +48,7 @@ export default function Page({ users, roles }: PageProps) {
     const createDialog = useDialogState<null>();
     const editDialog = useDialogState<User>();
     const confirmDialog = useDialogState<{ action: UserAction; user: User }>();
+    const activityDialog = useDialogState<User>();
     const [pending, setPending] = useState(false);
 
     const filters = useUserFilters(users, roles);
@@ -137,6 +139,7 @@ export default function Page({ users, roles }: PageProps) {
                                 currentUserId={currentUserId}
                                 onEdit={editDialog.open}
                                 onAction={confirmAction}
+                                onShowActivity={activityDialog.open}
                             />
                         ) : users.length === 0 ? (
                             <EmptyState title="Belum ada user" description="Tambahkan user pertama dengan tombol Tambah User." />
@@ -181,6 +184,13 @@ export default function Page({ users, roles }: PageProps) {
                 onOpenChange={confirmDialog.onOpenChange}
                 loading={pending}
                 onConfirm={() => confirming && confirmConfig?.run(confirming.user)}
+            />
+            <ActivityLogSheet
+                title={activityDialog.data?.name ?? ''}
+                description={activityDialog.data?.email}
+                url={activityDialog.data ? route('users.activity-logs.index', activityDialog.data.id) : null}
+                open={activityDialog.isOpen}
+                onOpenChange={activityDialog.onOpenChange}
             />
         </AppMainLayout>
     );

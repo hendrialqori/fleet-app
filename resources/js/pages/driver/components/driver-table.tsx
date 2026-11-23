@@ -1,4 +1,4 @@
-import { BadgeCheck, BadgeX } from 'lucide-react';
+import { BadgeCheck, BadgeX, History } from 'lucide-react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { PhotoAvatar } from '@/components/photo-avatar';
@@ -17,11 +17,12 @@ type DriverTableProps = {
     onEdit: (driver: Driver) => void;
     onAction: (action: DriverAction, driver: Driver) => void;
     onPreviewPhoto: (driver: Driver) => void;
+    onShowActivity: (driver: Driver) => void;
 };
 
 const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto }: DriverTableProps) {
+export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowActivity }: DriverTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -55,6 +56,11 @@ export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto }: Drive
                             onEdit={guard('drivers:update', () => onEdit(driver))}
                             // Aktifkan untuk pengemudi belum aktif, Nonaktifkan untuk yang sudah aktif
                             actions={[
+                                {
+                                    label: 'Log aktivitas',
+                                    icon: <History />,
+                                    onSelect: guard('drivers:logs', () => onShowActivity(driver)),
+                                },
                                 driver.verified_at
                                     ? {
                                           label: 'Nonaktifkan',

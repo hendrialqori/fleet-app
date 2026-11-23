@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Driver\DriverLoginRequest;
 use App\Models\Driver;
+use App\Support\ActivityLogger;
 use App\Support\DriverToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,10 @@ class DriverAuthController extends Controller
     {
         $driver = $request->authenticate();
         ['token' => $token, 'expires_in' => $expiresIn] = DriverToken::issue($driver);
+
+        // Login dengan token belum mengisi guard, jadi pelakunya dikirim langsung.
+        // Logout driver tidak dicatat: token stateless, logout hanya menghapus token di PWA.
+        ActivityLogger::log('login', 'auth', 'login ke aplikasi driver', $driver);
 
         return response()->json([
             'token' => $token,

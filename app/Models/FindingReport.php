@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\LogsActivity;
 use Database\Factories\FindingReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 class FindingReport extends Model
 {
     /** @use HasFactory<FindingReportFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     /**
      * Folder file PDF di disk "public".
@@ -46,5 +47,20 @@ class FindingReport extends Model
     public function period(): ?string
     {
         return preg_match('/\d{4}-\d{2}-\d{2}/', $this->displayName(), $match) ? $match[0] : null;
+    }
+
+    public function activityModule(): string
+    {
+        return 'finding-report';
+    }
+
+    public function activityLabel(): string
+    {
+        return 'finding report';
+    }
+
+    public function activityIdentity(): string
+    {
+        return $this->displayName();
     }
 }

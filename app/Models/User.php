@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Traits\LogsActivity;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, LogsActivity, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -88,5 +89,39 @@ class User extends Authenticatable
             ->get(['resource', 'action'])
             ->map(fn (Permission $permission) => "{$permission->resource}:{$permission->action}")
             ->all();
+    }
+
+    public function activityModule(): string
+    {
+        return 'user';
+    }
+
+    public function activityLabel(): string
+    {
+        return 'user';
+    }
+
+    public function activityIdentity(): string
+    {
+        return "{$this->name} ({$this->email})";
+    }
+
+    /**
+     * Password dan remember_token sengaja tidak dicatat.
+     *
+     * @return array<string, string>
+     */
+    public function activityFields(): array
+    {
+        return [
+            'name' => 'nama',
+            'email' => 'email',
+            'email_verified_at' => 'status',
+        ];
+    }
+
+    public function activityValue(string $key, mixed $value): ?string
+    {
+        return $key === 'email_verified_at' ? ($value ? 'aktif' : 'belum aktif') : null;
     }
 }

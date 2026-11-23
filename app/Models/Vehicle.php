@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\LogsActivity;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Vehicle extends Model
 {
     /** @use HasFactory<VehicleFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     /**
      * @var list<string>
@@ -34,5 +35,42 @@ class Vehicle extends Model
     public function driverLogs(): HasMany
     {
         return $this->hasMany(DriverLog::class);
+    }
+
+    public function activityModule(): string
+    {
+        return 'vehicle';
+    }
+
+    public function activityLabel(): string
+    {
+        return 'kendaraan';
+    }
+
+    public function activityIdentity(): string
+    {
+        return "dengan plat {$this->plate_number}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function activityFields(): array
+    {
+        return [
+            'plate_number' => 'plat',
+            'brand_model' => 'merk/model',
+            'location_id' => 'lokasi',
+            'photo' => 'foto',
+        ];
+    }
+
+    public function activityValue(string $key, mixed $value): ?string
+    {
+        return match ($key) {
+            'location_id' => $value ? (Location::whereKey($value)->value('name') ?? '-') : '-',
+            'photo' => $value ? 'ada' : 'kosong',
+            default => null,
+        };
     }
 }

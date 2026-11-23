@@ -15,12 +15,13 @@ class RbacSeeder extends Seeder
      */
     private const RESOURCES = [
         'driver-logs' => ['create', 'read', 'update', 'delete'],
-        'drivers' => ['create', 'read', 'update', 'delete'],
+        // logs = melihat log aktivitas driver / user (aksi "Log aktivitas" di tabel)
+        'drivers' => ['create', 'read', 'update', 'delete', 'logs'],
         // export = unduh / export PDF laporan (hanya dicek di UI, file PDF tetap publik)
         'finding-reports' => ['create', 'read', 'update', 'delete', 'export'],
         'locations' => ['create', 'read', 'update', 'delete'],
         'permissions' => ['create', 'read', 'update', 'delete'],
-        'users' => ['create', 'read', 'update', 'delete'],
+        'users' => ['create', 'read', 'update', 'delete', 'logs'],
         'vehicles' => ['create', 'read', 'update', 'delete'],
     ];
 
