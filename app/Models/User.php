@@ -5,7 +5,9 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Traits\LogsActivity;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -44,6 +46,24 @@ class User extends Authenticatable
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_roles');
+    }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    /**
+     * User aktif (email terverifikasi) yang boleh melakukan permission "{resource}:{action}":
+     * super admin, atau punya role dengan permission itu. Padanan query dari allows().
+     */
+    public function scopeAllowedTo(Builder $query, string $permission): void
+    {
+        [$resource, $action] = array_pad(explode(':', $permission, 2), 2, '');
+
+        $query->whereNotNull('email_verified_at')->whereHas('roles', fn (Builder $roles) => $roles->where(fn (Builder $role) => $role
+            ->where('name', config('rbac.super_admin_role'))
+            ->orWhereHas('permissions', fn (Builder $q) => $q->where('resource', $resource)->where('action', $action))));
     }
 
     public function hasRole(string $name): bool

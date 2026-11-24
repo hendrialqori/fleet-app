@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\DriverLog\DriverTodayLogRequest;
 use App\Models\Driver;
 use App\Models\DriverLog;
+use App\Models\User;
 use App\Models\Vehicle;
+use App\Notifications\DriverLogCreated;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Log aktivitas hari ini untuk aplikasi PWA pengemudi: satu log per pengemudi per hari,
@@ -50,6 +53,11 @@ class DriverTodayLogController extends Controller
             : null;
 
         $log->saveUpload($vehicleId, $request->photos());
+
+        // Beri tahu admin (lonceng + notifikasi browser, lewat queue), hanya saat log hari ini pertama kali dibuat
+        if ($isNew) {
+            Notification::send(User::allowedTo('driver-logs:read')->get(), new DriverLogCreated($log));
+        }
 
         return response()->json(['log' => $this->logData($log->load('vehicle:id,plate_number'))], $isNew ? 201 : 200);
     }

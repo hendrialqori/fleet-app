@@ -1,16 +1,23 @@
-// Bentuk data notifikasi untuk NotificationMenu (backend belum ada; sementara memakai data contoh)
+// Notifikasi menu lonceng, dikirim HandleInertiaRequests (shared prop `notifications`)
 
-// Jenis notifikasi menentukan ikon & warnanya
-export type NotificationType = 'driver_log_incomplete' | 'driver_pending' | 'finding_report' | 'info';
+// Jenis notifikasi menentukan ikon & warnanya; jenis lain yang belum dikenal tampil sebagai 'info'
+export type NotificationType = 'driver_log_created' | 'driver_log_incomplete' | 'driver_pending' | 'finding_report' | 'info';
 
 export type AppNotification = {
-    id: number | string;
+    id: string;
     type: NotificationType;
     title: string;
-    description?: string;
+    description: string | null;
     created_at: string; // ISO datetime
-    // false = belum dibaca (ditandai titik merah & dihitung di badge lonceng)
+    // false = belum dibaca (ditandai titik & dihitung di badge lonceng)
     read: boolean;
-    // Halaman tujuan saat notifikasi diklik, contoh "/driver-logs?from=2026-11-21"
-    url?: string;
+    // Halaman tujuan saat notifikasi diklik, contoh "/driver-logs"
+    url: string | null;
+};
+
+export type NotificationFeed = {
+    // Semua notifikasi belum dibaca (bisa lebih banyak dari yang ada di items)
+    unread_count: number;
+    // Notifikasi terbaru (maksimal 20)
+    items: AppNotification[];
 };

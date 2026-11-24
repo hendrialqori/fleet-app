@@ -1,4 +1,5 @@
 import { LucideIcon } from 'lucide-react';
+import type { NotificationFeed } from './notification';
 
 // Dikirim App\Http\Middleware\HandleInertiaRequests; keduanya null untuk tamu
 export interface Auth {
@@ -34,6 +35,10 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    // Kunci publik VAPID untuk notifikasi browser; null bila Web Push belum diatur atau tamu
+    push: { public_key: string | null };
+    // Menu lonceng; null untuk tamu
+    notifications: NotificationFeed | null;
     [key: string]: unknown;
 }
 
