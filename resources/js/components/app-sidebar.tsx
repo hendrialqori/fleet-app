@@ -17,7 +17,7 @@ import {
 import { usePermission } from "@/hooks/use-permission"
 import type { PermissionKey } from "@/lib/permissions"
 import { Link } from "@inertiajs/react"
-import { ChartSpline, Database, ShieldCheck, ClipboardListIcon } from "lucide-react"
+import { ChartSpline, Database, ShieldCheck, ClipboardListIcon, Settings } from "lucide-react"
 
 const data = {
   navMain: [
@@ -98,6 +98,20 @@ const data = {
         {
           title: "Permission",
           url: "/permissions",
+        },
+      ],
+    },
+    {
+      // Pengaturan milik user sendiri; tampil untuk semua user
+      title: "Pengaturan",
+      url: "#",
+      icon: (
+        <Settings />
+      ),
+      items: [
+        {
+          title: "Notifikasi",
+          url: "/settings/notifications",
         },
       ],
     },

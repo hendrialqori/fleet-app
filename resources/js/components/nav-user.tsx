@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { getInitials } from '@/lib/format';
+import { unsubscribePush } from '@/lib/push';
 import type { SharedData } from '@/types';
 
 export function NavUser() {
@@ -21,7 +22,11 @@ export function NavUser() {
 
     if (!user) return null;
 
-    const signOut = () => router.post(route('sign-out'));
+    // Lepas notifikasi browser dulu agar user berikutnya di browser ini tidak menerima notifikasi user ini
+    const signOut = async () => {
+        await unsubscribePush().catch(() => undefined);
+        router.post(route('sign-out'));
+    };
 
     const identity = (
         <>

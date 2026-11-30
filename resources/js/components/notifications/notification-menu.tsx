@@ -1,4 +1,4 @@
-import { BellRing, CheckCheck, FileText, ImageOff, Info, UserCheck, type LucideIcon } from 'lucide-react';
+import { BellRing, CheckCheck, ClipboardList, FileText, ImageOff, Info, UserCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import type { AppNotification, NotificationType } from '@/types/notification';
 
 // Ikon & warna per jenis notifikasi (warna sama dengan panel dashboard yang sejenis)
 const TYPE_STYLES: Record<NotificationType, { icon: LucideIcon; className: string }> = {
+    driver_log_created: { icon: ClipboardList, className: 'bg-emerald-50 text-emerald-600' },
     driver_log_incomplete: { icon: ImageOff, className: 'bg-amber-50 text-amber-600' },
     driver_pending: { icon: UserCheck, className: 'bg-violet-50 text-violet-600' },
     finding_report: { icon: FileText, className: 'bg-blue-50 text-blue-600' },
@@ -20,6 +21,8 @@ type Filter = 'all' | 'unread';
 
 type NotificationMenuProps = {
     notifications: AppNotification[];
+    // Jumlah belum dibaca dari server (daftar hanya berisi notifikasi terbaru); default dihitung dari daftar
+    unreadCount?: number;
     // Semua aksi opsional; tombolnya hanya tampil jika callback diberikan
     onSelect?: (notification: AppNotification) => void;
     onMarkAllRead?: () => void;
@@ -30,9 +33,9 @@ type NotificationMenuProps = {
  * Tombol lonceng di header beserta daftar notifikasi dalam popover.
  * Hanya tampilan: data & aksi (tandai dibaca, buka halaman) diatur pemanggil lewat props.
  */
-export function NotificationMenu({ notifications, onSelect, onMarkAllRead, onViewAll }: NotificationMenuProps) {
+export function NotificationMenu({ notifications, unreadCount: unreadTotal, onSelect, onMarkAllRead, onViewAll }: NotificationMenuProps) {
     const [filter, setFilter] = useState<Filter>('all');
-    const unreadCount = notifications.filter((notification) => !notification.read).length;
+    const unreadCount = unreadTotal ?? notifications.filter((notification) => !notification.read).length;
     const rows = filter === 'unread' ? notifications.filter((notification) => !notification.read) : notifications;
 
     return (
@@ -120,7 +123,8 @@ export function NotificationMenu({ notifications, onSelect, onMarkAllRead, onVie
 }
 
 function NotificationItem({ notification, onSelect }: { notification: AppNotification; onSelect?: (notification: AppNotification) => void }) {
-    const { icon: Icon, className } = TYPE_STYLES[notification.type];
+    // Jenis yang belum dikenal (mis. dari versi server yang lebih baru) tampil sebagai info
+    const { icon: Icon, className } = TYPE_STYLES[notification.type] ?? TYPE_STYLES.info;
 
     const content = (
         <>
