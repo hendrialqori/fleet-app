@@ -52,7 +52,7 @@ class DriverTodayLogController extends Controller
             ? Vehicle::where('plate_number', $request->validated('plate_number'))->value('id')
             : null;
 
-        $log->saveUpload($vehicleId, $request->photos());
+        $log->saveUpload($vehicleId, $request->photos(), fuelReceiptUploadedAt: $request->fuelReceiptUploadedAt());
 
         // Beri tahu admin (lonceng + notifikasi browser, lewat queue), hanya saat log hari ini pertama kali dibuat
         if ($isNew) {
