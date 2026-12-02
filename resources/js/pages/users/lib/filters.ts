@@ -1,4 +1,6 @@
-import type { User } from '@/types/rbac';
+import type { ListQuery } from '@/hooks/use-list-visit';
+
+// Filter diproses di server (App\Http\Requests\Rbac\UserIndexRequest); di sini hanya bentuk query string-nya
 
 export type StatusTab = 'all' | 'active' | 'inactive';
 
@@ -11,6 +13,7 @@ export const STATUS_TABS: { value: StatusTab; label: string }[] = [
 // Nilai filter role saat tidak memfilter role apa pun
 export const ALL_ROLES = 'all';
 
+// Filter yang sedang aktif, dikirim balik oleh server sebagai prop `filters`
 export type UserFilters = {
     tab: StatusTab;
     q: string;
@@ -20,63 +23,21 @@ export type UserFilters = {
 
 export const DEFAULT_FILTERS: UserFilters = { tab: 'all', q: '', role: ALL_ROLES };
 
-export const isVerified = (user: User) => user.email_verified_at !== null;
-
-/** Cocokkan nama atau email dengan kata kunci (tanpa membedakan huruf besar/kecil) */
-export function matchesQuery(user: User, q: string): boolean {
-    const keyword = q.trim().toLowerCase();
-
-    if (!keyword) return true;
-
-    return user.name.toLowerCase().includes(keyword) || user.email.toLowerCase().includes(keyword);
-}
-
-export function matchesStatus(user: User, tab: StatusTab): boolean {
-    if (tab === 'active') return isVerified(user);
-    if (tab === 'inactive') return !isVerified(user);
-
-    return true;
-}
+export const isFiltered = (filters: UserFilters) => filters.tab !== 'all' || filters.q !== '' || filters.role !== ALL_ROLES;
 
 /**
- * Terapkan filter pencarian & role, lalu hitung jumlah per tab dari hasil itu
- * (badge tab mengikuti filter yang sedang aktif), dan terakhir filter tab.
+ * Query untuk router.get; nilai default dan halaman 1 tidak dikirim,
+ * sehingga mengganti filter selalu kembali ke halaman pertama.
  *
- * @param roleId id role yang dipilih, atau null untuk semua role
+ * @example toQuery({ tab: 'active', q: 'budi', role: 'all' }, 2) // { tab: 'active', q: 'budi', page: 2 }
  */
-export function filterUsers(users: User[], filters: UserFilters, roleId: number | null) {
-    const searched = users.filter((user) => matchesQuery(user, filters.q) && (roleId === null || user.role_ids.includes(roleId)));
+export function toQuery(filters: UserFilters, page = 1): ListQuery {
+    const query: ListQuery = {};
 
-    const counts: Record<StatusTab, number> = {
-        all: searched.length,
-        active: searched.filter(isVerified).length,
-        inactive: searched.filter((user) => !isVerified(user)).length,
-    };
+    if (filters.tab !== 'all') query.tab = filters.tab;
+    if (filters.q) query.q = filters.q;
+    if (filters.role !== ALL_ROLES) query.role = filters.role;
+    if (page > 1) query.page = page;
 
-    return { rows: searched.filter((user) => matchesStatus(user, filters.tab)), counts };
-}
-
-/** Baca filter dari query string URL; nilai tidak dikenal dikembalikan ke default */
-export function parseFilters(search: string): UserFilters {
-    const params = new URLSearchParams(search);
-    const tab = params.get('tab');
-
-    return {
-        tab: STATUS_TABS.some((item) => item.value === tab) ? (tab as StatusTab) : DEFAULT_FILTERS.tab,
-        q: params.get('q') ?? DEFAULT_FILTERS.q,
-        role: params.get('role') || DEFAULT_FILTERS.role,
-    };
-}
-
-/** Query string untuk filter; nilai default tidak ditulis agar URL tetap pendek */
-export function filtersToSearch(filters: UserFilters): string {
-    const params = new URLSearchParams();
-
-    if (filters.tab !== DEFAULT_FILTERS.tab) params.set('tab', filters.tab);
-    if (filters.q.trim()) params.set('q', filters.q.trim());
-    if (filters.role !== ALL_ROLES) params.set('role', filters.role);
-
-    const search = params.toString();
-
-    return search ? `?${search}` : '';
+    return query;
 }

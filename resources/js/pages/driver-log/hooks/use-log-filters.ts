@@ -1,8 +1,7 @@
-import { router } from '@inertiajs/react';
 import { parseISO } from 'date-fns';
-import { useState } from 'react';
 
 import type { DateRange } from '@/components/date-range-picker';
+import { useListVisit } from '@/hooks/use-list-visit';
 import type { NoPolisiSelection } from '../components/no-polisi-filter';
 import { DEFAULT_FILTERS, isFiltered, toDateKey, toQuery, type LogFilters, type RefuelTab } from '../lib/filters';
 
@@ -17,17 +16,8 @@ import { DEFAULT_FILTERS, isFiltered, toDateKey, toQuery, type LogFilters, type 
  * <LogToolbar tab={filters.tab} onTabChange={filters.setTab} ... />
  */
 export function useLogFilters(filters: LogFilters) {
-    const [loading, setLoading] = useState(false);
-
-    const visit = (next: LogFilters, page = 1) =>
-        router.get(route('driver-logs.index'), toQuery(next, page), {
-            preserveState: true,
-            preserveScroll: true,
-            // Daftar kendaraan tidak berubah saat filter berganti
-            only: ['logs', 'counts', 'filters'],
-            onStart: () => setLoading(true),
-            onFinish: () => setLoading(false),
-        });
+    // Daftar kendaraan & pengemudi tidak berubah saat filter berganti
+    const { visit, loading } = useListVisit('driver-logs.index', toQuery, ['logs', 'counts', 'filters']);
 
     // Bentuk nilai untuk komponen filter: DateRangePicker memakai Date, NoPolisiFilter memakai "all"
     const range: DateRange | undefined = filters.from

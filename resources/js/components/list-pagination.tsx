@@ -25,7 +25,7 @@ export function ListPagination({ page, noun, onPageChange, disabled = false }: L
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="bg-white"
+                        className="text-foreground"
                         disabled={disabled || page.current_page <= 1}
                         onClick={() => onPageChange(page.current_page - 1)}
                     >
@@ -39,7 +39,7 @@ export function ListPagination({ page, noun, onPageChange, disabled = false }: L
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="bg-white"
+                        className="text-foreground"
                         disabled={disabled || page.current_page >= page.last_page}
                         onClick={() => onPageChange(page.current_page + 1)}
                     >

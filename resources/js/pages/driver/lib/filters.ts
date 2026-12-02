@@ -1,4 +1,6 @@
-import type { Driver } from '@/types/driver';
+import type { ListQuery } from '@/hooks/use-list-visit';
+
+// Filter diproses di server (App\Http\Requests\Driver\DriverIndexRequest); di sini hanya bentuk query string-nya
 
 export type DriverTab = 'all' | 'active' | 'inactive';
 
@@ -8,6 +10,7 @@ export const DRIVER_TABS: { value: DriverTab; label: string }[] = [
     { value: 'inactive', label: 'Belum aktif' },
 ];
 
+// Filter yang sedang aktif, dikirim balik oleh server sebagai prop `filters`
 export type DriverFilters = {
     tab: DriverTab;
     q: string;
@@ -15,59 +18,20 @@ export type DriverFilters = {
 
 export const DEFAULT_FILTERS: DriverFilters = { tab: 'all', q: '' };
 
-const isActive = (driver: Driver) => driver.verified_at !== null;
-
-/** Cocokkan nama lengkap atau username dengan kata kunci (tanpa membedakan huruf besar/kecil) */
-export function matchesQuery(driver: Driver, q: string): boolean {
-    const keyword = q.trim().toLowerCase();
-
-    if (!keyword) return true;
-
-    return driver.fullname.toLowerCase().includes(keyword) || driver.username.toLowerCase().includes(keyword);
-}
+export const isFiltered = (filters: DriverFilters) => filters.tab !== 'all' || filters.q !== '';
 
 /**
- * Terapkan pencarian, lalu hitung jumlah per tab dari hasil itu (badge tab mengikuti pencarian),
- * dan terakhir filter tab.
+ * Query untuk router.get; nilai default dan halaman 1 tidak dikirim,
+ * sehingga mengganti filter selalu kembali ke halaman pertama.
+ *
+ * @example toQuery({ tab: 'inactive', q: '' }, 2) // { tab: 'inactive', page: 2 }
  */
-export function filterDrivers(drivers: Driver[], filters: DriverFilters) {
-    const searched = drivers.filter((driver) => matchesQuery(driver, filters.q));
+export function toQuery(filters: DriverFilters, page = 1): ListQuery {
+    const query: ListQuery = {};
 
-    const counts: Record<DriverTab, number> = {
-        all: searched.length,
-        active: searched.filter(isActive).length,
-        inactive: searched.filter((driver) => !isActive(driver)).length,
-    };
+    if (filters.tab !== 'all') query.tab = filters.tab;
+    if (filters.q) query.q = filters.q;
+    if (page > 1) query.page = page;
 
-    const rows = searched.filter((driver) => {
-        if (filters.tab === 'active') return isActive(driver);
-        if (filters.tab === 'inactive') return !isActive(driver);
-
-        return true;
-    });
-
-    return { rows, counts };
-}
-
-/** Baca filter dari query string URL; nilai tidak dikenal dikembalikan ke default */
-export function parseFilters(search: string): DriverFilters {
-    const params = new URLSearchParams(search);
-    const tab = params.get('tab');
-
-    return {
-        tab: DRIVER_TABS.some((item) => item.value === tab) ? (tab as DriverTab) : DEFAULT_FILTERS.tab,
-        q: params.get('q') ?? DEFAULT_FILTERS.q,
-    };
-}
-
-/** Query string untuk filter; nilai default tidak ditulis agar URL tetap pendek */
-export function filtersToSearch(filters: DriverFilters): string {
-    const params = new URLSearchParams();
-
-    if (filters.tab !== DEFAULT_FILTERS.tab) params.set('tab', filters.tab);
-    if (filters.q.trim()) params.set('q', filters.q.trim());
-
-    const search = params.toString();
-
-    return search ? `?${search}` : '';
+    return query;
 }

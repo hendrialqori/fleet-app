@@ -9,9 +9,9 @@ use App\Http\Requests\DriverLog\UpdateDriverLogRequest;
 use App\Models\Driver;
 use App\Models\DriverLog;
 use App\Models\Vehicle;
+use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,29 +48,23 @@ class DriverLogController extends Controller
             ->withQueryString();
 
         // Halaman di luar jangkauan (mis. setelah menghapus log terakhir di halaman terakhir) -> halaman terakhir
-        if ($logs->isEmpty() && $logs->currentPage() > 1 && $logs->total() > 0) {
+        if (Pagination::isOutOfRange($logs)) {
             return to_route('driver-logs.index', [...$request->query(), 'page' => $logs->lastPage()]);
         }
 
         return Inertia::render('driver-log', [
-            'logs' => [
-                'data' => collect($logs->items())->map(fn (DriverLog $log) => [
-                    'id' => $log->id,
-                    'created_at' => $log->created_at->toIso8601String(),
-                    'updated_at' => $log->updated_at->toIso8601String(),
-                    'driver_name' => $log->driver?->fullname,
-                    'plate_number' => $log->vehicle?->plate_number,
-                    'refueled' => $log->isRefueled(),
-                    'photos' => $log->photoUrls(),
-                    'fuel_receipt_uploaded_at' => $log->fuel_receipt_uploaded_at?->toIso8601String(),
-                ]),
-                'current_page' => $logs->currentPage(),
-                'last_page' => $logs->lastPage(),
-                'per_page' => $logs->perPage(),
-                'total' => $logs->total(),
-                'from' => $logs->firstItem(),
-                'to' => $logs->lastItem(),
-            ],
+            'logs' => Pagination::props($logs, fn (DriverLog $log) => [
+                'id' => $log->id,
+                'created_at' => $log->created_at->toIso8601String(),
+                'updated_at' => $log->updated_at->toIso8601String(),
+                'driver_name' => $log->driver?->fullname,
+                'plate_number' => $log->vehicle?->plate_number,
+                'refueled' => $log->isRefueled(),
+                // Foto asli untuk pratinjau & detail, thumbnail kecil untuk tabel
+                'photos' => $log->photoUrls(),
+                'thumbnails' => $log->thumbnailUrls(),
+                'fuel_receipt_uploaded_at' => $log->fuel_receipt_uploaded_at?->toIso8601String(),
+            ]),
             'counts' => [
                 'all' => $total,
                 'refueled' => $refueled,
@@ -123,8 +117,7 @@ class DriverLogController extends Controller
     {
         $driverLog->delete();
 
-        $photos = array_filter($driverLog->only(DriverLog::PHOTO_COLUMNS));
-        Storage::disk('public')->delete(array_values($photos));
+        $driverLog->deletePhotoFiles();
 
         return back();
     }

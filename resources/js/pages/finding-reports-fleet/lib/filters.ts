@@ -1,16 +1,17 @@
-import { endOfMonth, format, isValid, parseISO, startOfMonth } from 'date-fns';
+import { endOfMonth, format, startOfMonth } from 'date-fns';
 
-import type { FindingReport } from '../components/types';
+import type { ListQuery } from '@/hooks/use-list-visit';
 
+// Filter diproses di server (App\Http\Requests\FindingReport\FindingReportIndexRequest); di sini hanya bentuk query string-nya
+
+// Filter yang sedang aktif, dikirim balik oleh server sebagai prop `filters`
 export type ReportFilters = {
-    // Tanggal yyyy-MM-dd; from null = semua tanggal
+    // Tanggal dibuat yyyy-MM-dd; from null = semua tanggal
     from: string | null;
     to: string | null;
 };
 
-const DATE_KEY = 'yyyy-MM-dd';
-
-export const toDateKey = (date: Date) => format(date, DATE_KEY);
+export const toDateKey = (date: Date) => format(date, 'yyyy-MM-dd');
 
 /** Rentang default: tanggal 1 sampai tanggal terakhir bulan berjalan */
 export const currentMonthFilters = (now: Date = new Date()): ReportFilters => ({
@@ -18,51 +19,24 @@ export const currentMonthFilters = (now: Date = new Date()): ReportFilters => ({
     to: toDateKey(endOfMonth(now)),
 });
 
-const isSameFilters = (a: ReportFilters, b: ReportFilters) => a.from === b.from && a.to === b.to;
-
 /**
- * Laporan yang tanggal dibuatnya (zona waktu lokal) masuk rentang; `to` kosong berarti satu hari `from`.
- * Urutan mengikuti server (terbaru di atas).
+ * Query untuk router.get. Tanpa parameter = bulan berjalan (default server), `range=all` = semua tanggal,
+ * `from`/`to` = rentang lain. Halaman 1 tidak dikirim, sehingga mengganti filter kembali ke halaman pertama.
+ *
+ * @example toQuery({ from: null, to: null }, 2) // { range: 'all', page: 2 }
  */
-export function filterReports(reports: FindingReport[], filters: ReportFilters): FindingReport[] {
-    const { from, to } = filters;
+export function toQuery(filters: ReportFilters, page = 1, now: Date = new Date()): ListQuery {
+    const query: ListQuery = {};
+    const month = currentMonthFilters(now);
 
-    if (!from) return reports;
+    if (!filters.from) {
+        query.range = 'all';
+    } else if (filters.from !== month.from || filters.to !== month.to) {
+        query.from = filters.from;
+        if (filters.to) query.to = filters.to;
+    }
 
-    return reports.filter((report) => {
-        if (!report.created_at) return false;
+    if (page > 1) query.page = page;
 
-        const day = toDateKey(new Date(report.created_at));
-
-        return day >= from && day <= (to ?? from);
-    });
-}
-
-// Tanggal dari URL hanya diterima jika berformat yyyy-MM-dd yang valid
-const parseDateParam = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value)) ? value : null);
-
-/**
- * Baca filter dari URL. Tanpa parameter = bulan berjalan (default),
- * `?range=all` = semua tanggal, `?from=&to=` = rentang tertentu.
- */
-export function parseFilters(search: string, now: Date = new Date()): ReportFilters {
-    const params = new URLSearchParams(search);
-
-    if (params.get('range') === 'all') return { from: null, to: null };
-
-    const from = parseDateParam(params.get('from'));
-
-    return from ? { from, to: parseDateParam(params.get('to')) } : currentMonthFilters(now);
-}
-
-/** Query string untuk filter; rentang default (bulan berjalan) tidak ditulis agar URL tetap pendek */
-export function filtersToSearch(filters: ReportFilters, now: Date = new Date()): string {
-    if (!filters.from) return '?range=all';
-    if (isSameFilters(filters, currentMonthFilters(now))) return '';
-
-    const params = new URLSearchParams({ from: filters.from });
-
-    if (filters.to) params.set('to', filters.to);
-
-    return `?${params.toString()}`;
+    return query;
 }

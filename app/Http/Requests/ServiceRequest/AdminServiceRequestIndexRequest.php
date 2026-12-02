@@ -2,16 +2,18 @@
 
 namespace App\Http\Requests\ServiceRequest;
 
+use App\Http\Requests\Concerns\ReadsListFilters;
 use App\Models\ServiceRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Carbon;
 
 /**
  * Daftar pengajuan service di admin app (Laporan > Pengajuan Service).
  */
 class AdminServiceRequestIndexRequest extends FormRequest
 {
+    use ReadsListFilters;
+
     /**
      * Tab status yang dikenal; "all" = semua.
      *
@@ -37,31 +39,9 @@ class AdminServiceRequestIndexRequest extends FormRequest
      */
     public function filters(): array
     {
-        $tab = $this->query('tab');
-        $from = $this->dateParam('from');
-        $to = $from ? $this->dateParam('to') : null;
-
         return [
-            'tab' => in_array($tab, self::TABS, true) ? $tab : 'all',
-            'from' => $from,
-            // Rentang terbalik dianggap satu hari "from"
-            'to' => $to !== null && $to >= $from ? $to : null,
+            'tab' => $this->choiceParam('tab', self::TABS, 'all'),
+            ...$this->dateRangeParams(),
         ];
-    }
-
-    /**
-     * Tanggal yyyy-mm-dd yang valid (mis. bukan 2026-02-31), atau null.
-     */
-    private function dateParam(string $key): ?string
-    {
-        $value = $this->query($key);
-
-        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
-
-        $date = Carbon::createFromFormat('!Y-m-d', $value);
-
-        return $date !== null && $date->format('Y-m-d') === $value ? $value : null;
     }
 }

@@ -1,8 +1,7 @@
-import { router } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
-import { useState } from 'react';
 
 import type { DateRange } from '@/components/date-range-picker';
+import { useListVisit } from '@/hooks/use-list-visit';
 import { DEFAULT_FILTERS, isFiltered, toQuery, type ServiceRequestFilters, type StatusTab } from '../lib/filters';
 
 const toDateKey = (date: Date) => format(date, 'yyyy-MM-dd');
@@ -15,16 +14,7 @@ const toDateKey = (date: Date) => format(date, 'yyyy-MM-dd');
  * @param filters filter yang sedang aktif, dari prop `filters` server
  */
 export function useServiceRequestFilters(filters: ServiceRequestFilters) {
-    const [loading, setLoading] = useState(false);
-
-    const visit = (next: ServiceRequestFilters, page = 1) =>
-        router.get(route('service-requests.index'), toQuery(next, page), {
-            preserveState: true,
-            preserveScroll: true,
-            only: ['requests', 'counts', 'filters'],
-            onStart: () => setLoading(true),
-            onFinish: () => setLoading(false),
-        });
+    const { visit, loading } = useListVisit('service-requests.index', toQuery, ['requests', 'counts', 'filters']);
 
     const range: DateRange | undefined = filters.from
         ? { from: parseISO(filters.from), to: filters.to ? parseISO(filters.to) : undefined }

@@ -1,30 +1,25 @@
-import type { Location } from '@/types/location';
+import type { ListQuery } from '@/hooks/use-list-visit';
 
+// Filter diproses di server (App\Http\Requests\Location\LocationIndexRequest); di sini hanya bentuk query string-nya
+
+// Filter yang sedang aktif, dikirim balik oleh server sebagai prop `filters`
 export type LocationFilters = {
+    // Cocok dengan nama atau alamat
     q: string;
 };
 
 export const DEFAULT_FILTERS: LocationFilters = { q: '' };
 
-/** Cocokkan nama atau alamat dengan kata kunci (tanpa membedakan huruf besar/kecil) */
-export function matchesQuery(location: Location, q: string): boolean {
-    const keyword = q.trim().toLowerCase();
+/**
+ * Query untuk router.get; pencarian kosong dan halaman 1 tidak dikirim.
+ *
+ * @example toQuery({ q: 'pontianak' }, 2) // { q: 'pontianak', page: 2 }
+ */
+export function toQuery(filters: LocationFilters, page = 1): ListQuery {
+    const query: ListQuery = {};
 
-    if (!keyword) return true;
+    if (filters.q) query.q = filters.q;
+    if (page > 1) query.page = page;
 
-    return location.name.toLowerCase().includes(keyword) || (location.address ?? '').toLowerCase().includes(keyword);
-}
-
-export const filterLocations = (locations: Location[], filters: LocationFilters) => locations.filter((location) => matchesQuery(location, filters.q));
-
-/** Baca filter dari query string URL */
-export function parseFilters(search: string): LocationFilters {
-    return { q: new URLSearchParams(search).get('q') ?? DEFAULT_FILTERS.q };
-}
-
-/** Query string untuk filter; kosong jika tanpa pencarian */
-export function filtersToSearch(filters: LocationFilters): string {
-    const q = filters.q.trim();
-
-    return q ? `?${new URLSearchParams({ q }).toString()}` : '';
+    return query;
 }

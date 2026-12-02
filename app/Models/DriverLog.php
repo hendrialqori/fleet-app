@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ImageThumbnail;
 use App\Traits\LogsActivity;
 use Carbon\CarbonInterface;
 use Database\Factories\DriverLogFactory;
@@ -192,6 +193,8 @@ class DriverLog extends Model
             }
 
             $this->{$column} = $photos[$field]->store($folder, 'public');
+            // Thumbnail untuk tabel admin; jika gagal, tabel memakai foto aslinya
+            ImageThumbnail::create($this->{$column});
         }
 
         // Waktu nota dari HP (upload tertunda saat tidak ada sinyal) dipakai bila dikirim, juga untuk
@@ -202,7 +205,15 @@ class DriverLog extends Model
 
         $this->save();
 
-        Storage::disk('public')->delete($replaced);
+        ImageThumbnail::deleteWithOriginals($replaced);
+    }
+
+    /**
+     * Hapus semua file foto log ini beserta thumbnail-nya (dipanggil setelah log dihapus).
+     */
+    public function deletePhotoFiles(): void
+    {
+        ImageThumbnail::deleteWithOriginals(array_values($this->only(self::PHOTO_COLUMNS)));
     }
 
     /**
@@ -226,6 +237,17 @@ class DriverLog extends Model
             fn (string $column) => $this->{$column} ? Storage::disk('public')->url($this->{$column}) : null,
             self::PHOTO_FIELDS,
         );
+    }
+
+    /**
+     * URL thumbnail setiap foto untuk tabel (key sesuai PHOTO_FIELDS); foto asli jika thumbnail-nya belum ada,
+     * null jika foto belum diunggah.
+     *
+     * @return array<string, string|null>
+     */
+    public function thumbnailUrls(): array
+    {
+        return array_map(fn (string $column) => ImageThumbnail::url($this->{$column}), self::PHOTO_FIELDS);
     }
 
     /**

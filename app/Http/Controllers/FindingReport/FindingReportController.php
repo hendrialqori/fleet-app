@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\FindingReport;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FindingReport\FindingReportIndexRequest;
 use App\Http\Requests\FindingReport\FindingReportRequest;
 use App\Models\Driver;
 use App\Models\FindingReport;
 use App\Models\Vehicle;
+use App\Support\Pagination;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,21 +18,39 @@ use Inertia\Response;
 
 class FindingReportController extends Controller
 {
-    public function index(): Response
+    private const PER_PAGE = 15;
+
+    /**
+     * Daftar laporan (terbaru di atas) dengan filter rentang tanggal dibuat dan pagination di server.
+     */
+    public function index(FindingReportIndexRequest $request): Response|RedirectResponse
     {
+        $filters = $request->filters();
+
         $reports = FindingReport::query()
-            ->latest()
-            ->get(['id', 'file_path', 'created_at'])
-            ->map(fn (FindingReport $report) => [
+            ->when($filters['from'] !== null, fn (Builder $query) => $query
+                ->whereDate('created_at', '>=', $filters['from'])
+                ->whereDate('created_at', '<=', $filters['to'] ?? $filters['from']))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE, ['id', 'file_path', 'created_at'])
+            ->withQueryString();
+
+        if (Pagination::isOutOfRange($reports)) {
+            return to_route('finding-reports.index', [...$request->query(), 'page' => $reports->lastPage()]);
+        }
+
+        return Inertia::render('finding-reports-fleet', [
+            'reports' => Pagination::props($reports, fn (FindingReport $report) => [
                 'id' => $report->id,
                 'file_name' => $report->displayName(),
                 'period' => $report->period(),
                 'file_url' => Storage::disk('public')->url($report->file_path),
                 'created_at' => $report->created_at?->toIso8601String(),
-            ]);
-
-        return Inertia::render('finding-reports-fleet', [
-            'reports' => $reports,
+            ]),
+            'filters' => $filters,
+            // Belum ada laporan sama sekali (bukan karena filter tanggal)
+            'has_reports' => FindingReport::query()->exists(),
             // Pilihan di form temuan (isi PDF berupa teks, jadi cukup nama/no polisi)
             'vehicles' => Vehicle::orderBy('plate_number')->pluck('plate_number'),
             'drivers' => Driver::orderBy('fullname')->pluck('fullname'),
@@ -48,7 +69,7 @@ class FindingReportController extends Controller
             'file_path' => $file->storeAs(FindingReport::DIRECTORY, $fileName, 'public'),
         ]);
 
-        return to_route('finding-reports.index');
+        return back(fallback: route('finding-reports.index'));
     }
 
     public function destroy(FindingReport $findingReport): RedirectResponse
@@ -57,6 +78,6 @@ class FindingReportController extends Controller
 
         Storage::disk('public')->delete($findingReport->file_path);
 
-        return to_route('finding-reports.index');
+        return back(fallback: route('finding-reports.index'));
     }
 }

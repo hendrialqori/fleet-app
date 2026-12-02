@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Driver\DriverIndexRequest;
 use App\Http\Requests\Driver\DriverRequest;
 use App\Models\Driver;
+use App\Support\Pagination;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -17,12 +20,34 @@ class DriverController extends Controller
      */
     private const PHOTO_DIR = 'drivers';
 
-    public function index(): Response
+    private const PER_PAGE = 15;
+
+    /**
+     * Daftar driver dengan filter status aktif, pencarian, dan pagination di server.
+     */
+    public function index(DriverIndexRequest $request): Response|RedirectResponse
     {
-        $drivers = Driver::query()
+        $filters = $request->filters();
+
+        // Jumlah per tab dihitung dari hasil pencarian agar badge tab mengikuti filter
+        $filtered = fn (): Builder => Driver::query()->search($filters['q']);
+
+        $drivers = $filtered()
+            ->when($filters['tab'] !== 'all', fn (Builder $query) => $query->verified($filters['tab'] === 'active'))
             ->orderBy('fullname')
-            ->get(['id', 'username', 'fullname', 'position', 'password', 'verified_at', 'photo', 'created_at'])
-            ->map(fn (Driver $driver) => [
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE, ['id', 'username', 'fullname', 'position', 'password', 'verified_at', 'photo', 'created_at'])
+            ->withQueryString();
+
+        if (Pagination::isOutOfRange($drivers)) {
+            return to_route('drivers.index', [...$request->query(), 'page' => $drivers->lastPage()]);
+        }
+
+        $total = $filtered()->count();
+        $active = $filtered()->verified()->count();
+
+        return Inertia::render('driver', [
+            'drivers' => Pagination::props($drivers, fn (Driver $driver) => [
                 'id' => $driver->id,
                 'username' => $driver->username,
                 'fullname' => $driver->fullname,
@@ -32,10 +57,9 @@ class DriverController extends Controller
                 'verified_at' => $driver->verified_at?->toIso8601String(),
                 'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
                 'created_at' => $driver->created_at?->toIso8601String(),
-            ]);
-
-        return Inertia::render('driver', [
-            'drivers' => $drivers,
+            ]),
+            'counts' => ['all' => $total, 'active' => $active, 'inactive' => $total - $active],
+            'filters' => $filters,
         ]);
     }
 
@@ -49,7 +73,7 @@ class DriverController extends Controller
 
         Driver::create($data);
 
-        return to_route('drivers.index');
+        return back(fallback: route('drivers.index'));
     }
 
     public function update(DriverRequest $request, Driver $driver): RedirectResponse
@@ -76,7 +100,7 @@ class DriverController extends Controller
             Storage::disk('public')->delete($oldPhoto);
         }
 
-        return to_route('drivers.index');
+        return back(fallback: route('drivers.index'));
     }
 
     public function destroy(Driver $driver): RedirectResponse
@@ -87,6 +111,6 @@ class DriverController extends Controller
             Storage::disk('public')->delete($driver->photo);
         }
 
-        return to_route('drivers.index');
+        return back(fallback: route('drivers.index'));
     }
 }

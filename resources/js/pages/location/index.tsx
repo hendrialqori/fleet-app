@@ -5,27 +5,32 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import { cn } from '@/lib/utils';
 import type { Location } from '@/types/location';
+import type { Paginated } from '@/types/pagination';
 import type { SubmitHelpers } from '@/types/rbac';
 import { LocationFormDialog } from './components/location-form-dialog';
 import { LocationTable } from './components/location-table';
 import { useLocationFilters } from './hooks/use-location-filters';
+import type { LocationFilters } from './lib/filters';
 import type { LocationFormValues } from './schema/location';
 
 type PageProps = {
-    locations: Location[];
+    locations: Paginated<Location>;
+    filters: LocationFilters;
 };
 
 // Bentuk body request sesuai App\Http\Requests\Location\LocationRequest
 const toPayload = ({ name, address }: LocationFormValues) => ({ name, address });
 
-// preserveState agar pencarian tidak hilang setelah data dimuat ulang
+// Server kembali ke halaman & pencarian yang sama; preserveState agar input pencarian tidak hilang
 const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     preserveScroll: true,
     preserveState: true,
@@ -36,8 +41,10 @@ const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
 const inUseMessage = (location: Location) =>
     `Lokasi ${location.name} masih dipakai ${location.vehicles_count} kendaraan. Pindahkan kendaraannya ke lokasi lain terlebih dahulu.`;
 
-export default function Page({ locations }: PageProps) {
-    const filters = useLocationFilters(locations);
+export default function Page({ locations, filters: activeFilters }: PageProps) {
+    const filters = useLocationFilters(activeFilters);
+    // Belum ada lokasi sama sekali (bukan karena pencarian)
+    const hasNoLocations = locations.total === 0 && !filters.isFiltered;
 
     const formDialog = useDialogState<Location>();
     const deleteDialog = useDialogState<Location>();
@@ -104,25 +111,26 @@ export default function Page({ locations }: PageProps) {
                             />
                         </div>
 
-                        {filters.rows.length > 0 ? (
-                            <LocationTable locations={filters.rows} onEdit={formDialog.open} onDelete={requestDelete} />
-                        ) : locations.length === 0 ? (
-                            <EmptyState
-                                icon={MapPin}
-                                title="Belum ada lokasi"
-                                description="Tambahkan lokasi cabang pertama dengan tombol Tambah Lokasi."
-                            />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada lokasi yang cocok"
-                                description="Coba nama atau alamat lain."
-                                action={filters.isFiltered ? { label: 'Reset pencarian', onClick: filters.resetFilters } : undefined}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/pencarian berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {locations.data.length > 0 ? (
+                                <LocationTable locations={locations.data} onEdit={formDialog.open} onDelete={requestDelete} />
+                            ) : hasNoLocations ? (
+                                <EmptyState
+                                    icon={MapPin}
+                                    title="Belum ada lokasi"
+                                    description="Tambahkan lokasi cabang pertama dengan tombol Tambah Lokasi."
+                                />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada lokasi yang cocok"
+                                    description="Coba nama atau alamat lain."
+                                    action={filters.isFiltered ? { label: 'Reset pencarian', onClick: filters.resetFilters } : undefined}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {locations.length} lokasi
-                        </footer>
+                        <ListPagination page={locations} noun="lokasi" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>

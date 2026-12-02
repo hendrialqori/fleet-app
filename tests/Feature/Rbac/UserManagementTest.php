@@ -22,8 +22,8 @@ test('user list shows users with their role ids and all roles', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('users', false) // halaman berada di pages/users/index.tsx
             // Termasuk user super admin yang login beserta role-nya
-            ->has('users', 2)
-            ->where('users', fn ($users) => collect($users)->firstWhere('name', 'Andi')['role_ids'] === [$this->admin->id, $this->viewer->id])
+            ->has('users.data', 2)
+            ->where('users.data', fn ($users) => collect($users)->firstWhere('name', 'Andi')['role_ids'] === [$this->admin->id, $this->viewer->id])
             ->has('roles', 3));
 });
 
@@ -39,7 +39,7 @@ test('user list shows when each user was verified, or null when not yet active',
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('users', false)
-            ->where('users', fn ($users) => str_starts_with($verifiedAt($users->all(), 'Aktif'), '2026-11-01T08:00:00')
+            ->where('users.data', fn ($users) => str_starts_with($verifiedAt($users->all(), 'Aktif'), '2026-11-01T08:00:00')
                 && $verifiedAt($users->all(), 'Baru') === null));
 });
 

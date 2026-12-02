@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests\DriverLog;
 
+use App\Http\Requests\Concerns\ReadsListFilters;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Carbon;
 
 class DriverLogIndexRequest extends FormRequest
 {
+    use ReadsListFilters;
+
     /**
      * Tab status pengisian BBM yang dikenal.
      *
@@ -33,35 +35,14 @@ class DriverLogIndexRequest extends FormRequest
      */
     public function filters(): array
     {
-        $tab = $this->query('tab');
-        $from = $this->dateParam('from');
-        $to = $from ? $this->dateParam('to') : null;
         $plates = $this->query('plates');
 
         return [
-            'tab' => in_array($tab, self::TABS, true) ? $tab : 'all',
-            'from' => $from,
-            // Rentang terbalik dianggap satu hari "from"
-            'to' => $to !== null && $to >= $from ? $to : null,
+            'tab' => $this->choiceParam('tab', self::TABS, 'all'),
+            ...$this->dateRangeParams(),
             'plates' => is_array($plates)
                 ? array_values(array_filter($plates, fn ($plate) => is_string($plate) && $plate !== ''))
                 : [],
         ];
-    }
-
-    /**
-     * Tanggal yyyy-mm-dd yang valid (mis. bukan 2026-02-31), atau null.
-     */
-    private function dateParam(string $key): ?string
-    {
-        $value = $this->query($key);
-
-        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
-
-        $date = Carbon::createFromFormat('!Y-m-d', $value);
-
-        return $date !== null && $date->format('Y-m-d') === $value ? $value : null;
     }
 }

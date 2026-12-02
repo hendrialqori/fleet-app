@@ -24,13 +24,13 @@ test('driver list shows drivers ordered by full name with their plain text passw
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('driver', false) // halaman berada di pages/driver/index.tsx
-            ->has('drivers', 2)
-            ->where('drivers.0.fullname', 'ANGGA HARI MUKTI')
-            ->where('drivers.0.verified_at', null)
-            ->where('drivers.0.photo_url', null)
-            ->where('drivers.0.password', 'rahasia-angga')
-            ->where('drivers.1.fullname', 'SUSILO')
-            ->where('drivers.1.photo_url', fn (string $url) => str_ends_with($url, '/storage/drivers/susilo.jpg')));
+            ->has('drivers.data', 2)
+            ->where('drivers.data.0.fullname', 'ANGGA HARI MUKTI')
+            ->where('drivers.data.0.verified_at', null)
+            ->where('drivers.data.0.photo_url', null)
+            ->where('drivers.data.0.password', 'rahasia-angga')
+            ->where('drivers.data.1.fullname', 'SUSILO')
+            ->where('drivers.data.1.photo_url', fn (string $url) => str_ends_with($url, '/storage/drivers/susilo.jpg')));
 });
 
 test('a driver can be created with a plain text password and a photo, and starts inactive', function () {
@@ -92,8 +92,8 @@ test('a new driver is a regular driver unless a position is chosen', function ()
         ->and(Driver::firstWhere('username', 'susilo')->position)->toBe('supervisor-driver');
 
     $this->get('/drivers')->assertInertia(fn (Assert $page) => $page
-        ->where('drivers.0.position', 'driver')
-        ->where('drivers.1.position', 'supervisor-driver'));
+        ->where('drivers.data.0.position', 'driver')
+        ->where('drivers.data.1.position', 'supervisor-driver'));
 });
 
 test('updating a driver can change their position', function () {

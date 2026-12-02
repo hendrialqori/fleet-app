@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\LogsActivity;
 use Database\Factories\LocationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,6 +28,18 @@ class Location extends Model
     public function vehicles(): HasMany
     {
         return $this->hasMany(Vehicle::class);
+    }
+
+    /**
+     * Nama atau alamat mengandung kata kunci; kata kunci kosong = semua.
+     *
+     * @param  Builder<Location>  $query
+     */
+    public function scopeSearch(Builder $query, string $keyword): void
+    {
+        if ($keyword !== '') {
+            $query->where(fn (Builder $q) => $q->where('name', 'like', "%{$keyword}%")->orWhere('address', 'like', "%{$keyword}%"));
+        }
     }
 
     public function activityModule(): string

@@ -1,54 +1,34 @@
-import { useMemo, useState } from 'react';
-
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { useUrlSearch } from '@/hooks/use-url-search';
-import type { Role, User } from '@/types/rbac';
-import { ALL_ROLES, DEFAULT_FILTERS, filtersToSearch, filterUsers, parseFilters, type StatusTab } from '../lib/filters';
-
-// Jeda sebelum kata kunci pencarian diterapkan
-const SEARCH_DEBOUNCE_MS = 200;
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSearchInput } from '@/hooks/use-search-input';
+import { DEFAULT_FILTERS, isFiltered, toQuery, type StatusTab, type UserFilters } from '../lib/filters';
 
 /**
- * Filter tabel user (tab status, pencarian, role) beserta hasilnya.
- * Filter disimpan di URL (?tab=&q=&role=) agar bisa dibagikan dan bertahan saat refresh.
+ * Filter & halaman tabel user (tab status, pencarian, role). Pemfilteran dan pagination dilakukan di server:
+ * setiap perubahan mengirim query param lewat router.get, lalu server mengirim `users`, `counts`, dan `filters` baru.
  *
+ * @param filters filter yang sedang aktif, dari prop `filters` server
  * @example
- * const filters = useUserFilters(users, roles);
+ * const filters = useUserFilters(props.filters);
  * <UserToolbar tab={filters.tab} onTabChange={filters.setTab} ... />
- * <UserTable users={filters.rows} ... />
  */
-export function useUserFilters(users: User[], roles: Role[]) {
-    // Nilai awal dibaca sekali dari URL; role yang tidak dikenal dianggap "semua role"
-    const [initialFilters] = useState(() => parseFilters(window.location.search));
-    const [tab, setTab] = useState<StatusTab>(initialFilters.tab);
-    const [query, setQuery] = useState(initialFilters.q);
-    const [role, setRole] = useState(roles.some((item) => item.name === initialFilters.role) ? initialFilters.role : ALL_ROLES);
-    const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
-
-    const roleId = roles.find((item) => item.name === role)?.id ?? null;
-    const filters = useMemo(() => ({ tab, q: debouncedQuery, role }), [tab, debouncedQuery, role]);
-    const { rows, counts } = useMemo(() => filterUsers(users, filters, roleId), [users, filters, roleId]);
-    const isFiltered = filters.tab !== DEFAULT_FILTERS.tab || filters.q.trim() !== '' || filters.role !== ALL_ROLES;
-
-    useUrlSearch(filtersToSearch(filters));
-
-    const resetFilters = () => {
-        setTab(DEFAULT_FILTERS.tab);
-        setQuery(DEFAULT_FILTERS.q);
-        setRole(ALL_ROLES);
-    };
+export function useUserFilters(filters: UserFilters) {
+    const { visit, loading } = useListVisit('users.index', toQuery, ['users', 'counts', 'filters']);
+    const search = useSearchInput(filters.q, (q) => visit({ ...filters, q }));
 
     return {
-        tab,
-        setTab,
-        // Nilai input pencarian (langsung); hasil filter memakai versi yang sudah di-debounce
-        query,
-        setQuery,
-        role,
-        setRole,
-        rows,
-        counts,
-        isFiltered,
-        resetFilters,
+        tab: filters.tab,
+        role: filters.role,
+        // Nilai input pencarian (langsung); dikirim ke server setelah berhenti mengetik
+        query: search.value,
+        setQuery: search.setValue,
+        isFiltered: isFiltered(filters),
+        loading,
+        setTab: (tab: StatusTab) => visit({ ...filters, tab }),
+        setRole: (role: string) => visit({ ...filters, role }),
+        setPage: (page: number) => visit(filters, page),
+        resetFilters: () => {
+            search.clear();
+            visit(DEFAULT_FILTERS);
+        },
     };
 }

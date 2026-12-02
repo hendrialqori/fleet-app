@@ -5,22 +5,27 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
 import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import { cn } from '@/lib/utils';
 import type { LocationOption } from '@/types/location';
+import type { Paginated } from '@/types/pagination';
 import type { SubmitHelpers } from '@/types/rbac';
 import type { Vehicle } from '@/types/vehicle';
 import { VehicleFormDialog } from './components/vehicle-form-dialog';
 import { VehicleTable } from './components/vehicle-table';
 import { VehicleToolbar } from './components/vehicle-toolbar';
 import { useVehicleFilters } from './hooks/use-vehicle-filters';
+import type { VehicleFilters } from './lib/filters';
 import type { VehicleFormValues } from './schema/vehicle';
 
 type PageProps = {
-    vehicles: Vehicle[];
+    vehicles: Paginated<Vehicle>;
+    filters: VehicleFilters;
     // Pilihan lokasi untuk form & filter (tabel locations)
     locations: LocationOption[];
 };
@@ -35,7 +40,7 @@ const toPayload = ({ plateNumber, brandModel, locationId, photo, removePhoto }: 
     remove_photo: removePhoto,
 });
 
-// preserveState agar pencarian tidak hilang setelah data dimuat ulang
+// Server kembali ke halaman & filter yang sama; preserveState agar input pencarian tidak hilang
 const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     preserveScroll: true,
     preserveState: true,
@@ -44,8 +49,10 @@ const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     onError: setErrors,
 });
 
-export default function Page({ vehicles, locations }: PageProps) {
-    const filters = useVehicleFilters(vehicles, locations);
+export default function Page({ vehicles, filters: activeFilters, locations }: PageProps) {
+    const filters = useVehicleFilters(activeFilters);
+    // Belum ada kendaraan sama sekali (bukan karena filter)
+    const hasNoVehicles = vehicles.total === 0 && !filters.isFiltered;
 
     const formDialog = useDialogState<Vehicle>();
     const deleteDialog = useDialogState<Vehicle>();
@@ -105,30 +112,31 @@ export default function Page({ vehicles, locations }: PageProps) {
                             onLocationChange={filters.setLocation}
                         />
 
-                        {filters.rows.length > 0 ? (
-                            <VehicleTable
-                                vehicles={filters.rows}
-                                onEdit={formDialog.open}
-                                onDelete={deleteDialog.open}
-                                onPreviewPhoto={photoDialog.open}
-                            />
-                        ) : vehicles.length === 0 ? (
-                            <EmptyState
-                                icon={Truck}
-                                title="Belum ada kendaraan"
-                                description="Tambahkan kendaraan pertama dengan tombol Tambah Kendaraan."
-                            />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada kendaraan yang cocok"
-                                description="Coba nomor polisi, merek, atau lokasi lain."
-                                action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/filter berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {vehicles.data.length > 0 ? (
+                                <VehicleTable
+                                    vehicles={vehicles.data}
+                                    onEdit={formDialog.open}
+                                    onDelete={deleteDialog.open}
+                                    onPreviewPhoto={photoDialog.open}
+                                />
+                            ) : hasNoVehicles ? (
+                                <EmptyState
+                                    icon={Truck}
+                                    title="Belum ada kendaraan"
+                                    description="Tambahkan kendaraan pertama dengan tombol Tambah Kendaraan."
+                                />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada kendaraan yang cocok"
+                                    description="Coba nomor polisi, merek, atau lokasi lain."
+                                    action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {vehicles.length} kendaraan
-                        </footer>
+                        <ListPagination page={vehicles} noun="kendaraan" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>

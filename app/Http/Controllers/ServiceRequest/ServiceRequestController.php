@@ -7,6 +7,7 @@ use App\Http\Requests\ServiceRequest\AdminApproveServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\AdminServiceRequestIndexRequest;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -36,37 +37,29 @@ class ServiceRequestController extends Controller
             ->withQueryString();
 
         // Halaman di luar jangkauan -> halaman terakhir
-        if ($requests->isEmpty() && $requests->currentPage() > 1 && $requests->total() > 0) {
+        if (Pagination::isOutOfRange($requests)) {
             return to_route('service-requests.index', [...$request->query(), 'page' => $requests->lastPage()]);
         }
 
         return Inertia::render('service-request', [
-            'requests' => [
-                'data' => collect($requests->items())->map(fn (ServiceRequest $item) => [
-                    'id' => $item->id,
-                    'status' => $item->status(),
-                    'plate_number' => $item->plate_number,
-                    'brand_model' => $item->vehicle?->brand_model,
-                    'driver_name' => $item->driver?->fullname,
-                    'service_date' => $item->service_date->toDateString(),
-                    'departed_at' => $item->departed_at?->toIso8601String(),
-                    'returned_at' => $item->returned_at?->toIso8601String(),
-                    'workshop_name' => $item->workshop_name,
-                    'complaint' => $item->complaint,
-                    'service_types' => $item->serviceTypeLabels(),
-                    'additional_items' => $item->additional_items ?? [],
-                    'approved_at' => $item->approved_at?->toIso8601String(),
-                    'approver_name' => $item->approver_name,
-                    'completed_at' => $item->completed_at?->toIso8601String(),
-                    'created_at' => $item->created_at->toIso8601String(),
-                ]),
-                'current_page' => $requests->currentPage(),
-                'last_page' => $requests->lastPage(),
-                'per_page' => $requests->perPage(),
-                'total' => $requests->total(),
-                'from' => $requests->firstItem(),
-                'to' => $requests->lastItem(),
-            ],
+            'requests' => Pagination::props($requests, fn (ServiceRequest $item) => [
+                'id' => $item->id,
+                'status' => $item->status(),
+                'plate_number' => $item->plate_number,
+                'brand_model' => $item->vehicle?->brand_model,
+                'driver_name' => $item->driver?->fullname,
+                'service_date' => $item->service_date->toDateString(),
+                'departed_at' => $item->departed_at?->toIso8601String(),
+                'returned_at' => $item->returned_at?->toIso8601String(),
+                'workshop_name' => $item->workshop_name,
+                'complaint' => $item->complaint,
+                'service_types' => $item->serviceTypeLabels(),
+                'additional_items' => $item->additional_items ?? [],
+                'approved_at' => $item->approved_at?->toIso8601String(),
+                'approver_name' => $item->approver_name,
+                'completed_at' => $item->completed_at?->toIso8601String(),
+                'created_at' => $item->created_at->toIso8601String(),
+            ]),
             'counts' => [
                 'all' => $filtered()->count(),
                 ServiceRequest::STATUS_PENDING => $filtered()->withStatus(ServiceRequest::STATUS_PENDING)->count(),

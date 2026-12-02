@@ -1,4 +1,5 @@
 import { Eye } from 'lucide-react';
+import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
@@ -28,9 +29,14 @@ type LogTableProps = {
     onDetail: (log: DriverLog) => void;
     onEdit: (log: DriverLog) => void;
     onDelete: (log: DriverLog) => void;
+    onPreviewPhoto: (photo: { src: string; title: string }) => void;
 };
 
-export function LogTable({ logs, onDetail, onEdit, onDelete }: LogTableProps) {
+/**
+ * Di-memo: tabel hanya render ulang jika `logs` atau callback berubah, tidak saat dialog di halaman dibuka/ditutup.
+ * Callback harus stabil (mis. `dialog.open` dari useDialogState).
+ */
+export const LogTable = memo(function LogTable({ logs, onDetail, onEdit, onDelete, onPreviewPhoto }: LogTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -57,7 +63,12 @@ export function LogTable({ logs, onDetail, onEdit, onDelete }: LogTableProps) {
                         </ListCell>
                         {PHOTO_COLUMNS.map((column) => (
                             <ListCell key={column.key}>
-                                <PhotoThumbnail src={log.photos[column.key]} title={`${column.label} - ${plate}`} />
+                                <PhotoThumbnail
+                                    src={log.photos[column.key]}
+                                    thumbnailSrc={log.thumbnails[column.key]}
+                                    title={`${column.label} - ${plate}`}
+                                    onPreview={onPreviewPhoto}
+                                />
                             </ListCell>
                         ))}
                         <ListCell>
@@ -78,4 +89,4 @@ export function LogTable({ logs, onDetail, onEdit, onDelete }: LogTableProps) {
             })}
         </ListTable>
     );
-}
+});

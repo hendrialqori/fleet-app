@@ -1,48 +1,33 @@
-import { useMemo, useState } from 'react';
-
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { useUrlSearch } from '@/hooks/use-url-search';
-import type { Driver } from '@/types/driver';
-import { DEFAULT_FILTERS, filterDrivers, filtersToSearch, parseFilters, type DriverTab } from '../lib/filters';
-
-// Jeda sebelum kata kunci pencarian diterapkan
-const SEARCH_DEBOUNCE_MS = 200;
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSearchInput } from '@/hooks/use-search-input';
+import { DEFAULT_FILTERS, isFiltered, toQuery, type DriverFilters, type DriverTab } from '../lib/filters';
 
 /**
- * Filter tabel pengemudi (tab status aktif, pencarian nama/username) beserta hasilnya.
- * Filter disimpan di URL (?tab=&q=) agar bisa dibagikan dan bertahan saat refresh.
+ * Filter & halaman tabel pengemudi (tab status aktif, pencarian nama/username). Pemfilteran dan pagination
+ * dilakukan di server: setiap perubahan mengirim query param lewat router.get, lalu server mengirim
+ * `drivers`, `counts`, dan `filters` yang baru.
  *
+ * @param filters filter yang sedang aktif, dari prop `filters` server
  * @example
- * const filters = useDriverFilters(drivers);
- * <DriverTable drivers={filters.rows} ... />
+ * const filters = useDriverFilters(props.filters);
+ * <FilterTabs value={filters.tab} onChange={filters.setTab} ... />
  */
-export function useDriverFilters(drivers: Driver[]) {
-    // Nilai awal dibaca sekali dari URL
-    const [initialFilters] = useState(() => parseFilters(window.location.search));
-    const [tab, setTab] = useState<DriverTab>(initialFilters.tab);
-    const [query, setQuery] = useState(initialFilters.q);
-    const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
-
-    const filters = useMemo(() => ({ tab, q: debouncedQuery }), [tab, debouncedQuery]);
-    const { rows, counts } = useMemo(() => filterDrivers(drivers, filters), [drivers, filters]);
-    const isFiltered = filters.tab !== DEFAULT_FILTERS.tab || filters.q.trim() !== '';
-
-    useUrlSearch(filtersToSearch(filters));
-
-    const resetFilters = () => {
-        setTab(DEFAULT_FILTERS.tab);
-        setQuery(DEFAULT_FILTERS.q);
-    };
+export function useDriverFilters(filters: DriverFilters) {
+    const { visit, loading } = useListVisit('drivers.index', toQuery, ['drivers', 'counts', 'filters']);
+    const search = useSearchInput(filters.q, (q) => visit({ ...filters, q }));
 
     return {
-        tab,
-        setTab,
-        // Nilai input pencarian (langsung); hasil filter memakai versi yang sudah di-debounce
-        query,
-        setQuery,
-        rows,
-        counts,
-        isFiltered,
-        resetFilters,
+        tab: filters.tab,
+        // Nilai input pencarian (langsung); dikirim ke server setelah berhenti mengetik
+        query: search.value,
+        setQuery: search.setValue,
+        isFiltered: isFiltered(filters),
+        loading,
+        setTab: (tab: DriverTab) => visit({ ...filters, tab }),
+        setPage: (page: number) => visit(filters, page),
+        resetFilters: () => {
+            search.clear();
+            visit(DEFAULT_FILTERS);
+        },
     };
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\LogsActivity;
 use Database\Factories\DriverFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -68,6 +69,28 @@ class Driver extends Authenticatable
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Nama lengkap atau username mengandung kata kunci; kata kunci kosong = semua.
+     *
+     * @param  Builder<Driver>  $query
+     */
+    public function scopeSearch(Builder $query, string $keyword): void
+    {
+        if ($keyword !== '') {
+            $query->where(fn (Builder $q) => $q->where('fullname', 'like', "%{$keyword}%")->orWhere('username', 'like', "%{$keyword}%"));
+        }
+    }
+
+    /**
+     * Driver aktif, atau yang belum aktif jika $verified false.
+     *
+     * @param  Builder<Driver>  $query
+     */
+    public function scopeVerified(Builder $query, bool $verified = true): void
+    {
+        $verified ? $query->whereNotNull('verified_at') : $query->whereNull('verified_at');
     }
 
     /**

@@ -7,22 +7,28 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FilterTabs } from '@/components/filter-tabs';
 import { Guard } from '@/components/guard';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
 import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
 import { SearchInput } from '@/components/search-input';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import { cn } from '@/lib/utils';
 import type { Driver } from '@/types/driver';
+import type { Paginated } from '@/types/pagination';
 import type { SubmitHelpers } from '@/types/rbac';
 import { DriverFormDialog } from './components/driver-form-dialog';
 import { DriverTable, type DriverAction } from './components/driver-table';
 import { useDriverFilters } from './hooks/use-driver-filters';
-import { DRIVER_TABS } from './lib/filters';
+import { DRIVER_TABS, type DriverFilters, type DriverTab } from './lib/filters';
 import type { DriverFormValues } from './schema/driver';
 
 type PageProps = {
-    drivers: Driver[];
+    drivers: Paginated<Driver>;
+    // Jumlah pengemudi per tab, mengikuti pencarian
+    counts: Record<DriverTab, number>;
+    filters: DriverFilters;
 };
 
 // Bentuk body request sesuai App\Http\Requests\Driver\DriverRequest (dikirim sebagai multipart karena ada file)
@@ -35,7 +41,7 @@ const toPayload = ({ username, fullname, position, password, photo, removePhoto 
     remove_photo: removePhoto,
 });
 
-// preserveState agar filter tabel tidak hilang setelah data dimuat ulang
+// Server kembali ke halaman & filter yang sama; preserveState agar input pencarian tidak hilang
 const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     preserveScroll: true,
     preserveState: true,
@@ -44,8 +50,10 @@ const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     onError: setErrors,
 });
 
-export default function Page({ drivers }: PageProps) {
-    const filters = useDriverFilters(drivers);
+export default function Page({ drivers, counts, filters: activeFilters }: PageProps) {
+    const filters = useDriverFilters(activeFilters);
+    // Belum ada pengemudi sama sekali (bukan karena filter)
+    const hasNoDrivers = drivers.total === 0 && !filters.isFiltered;
 
     const formDialog = useDialogState<Driver>();
     const confirmDialog = useDialogState<{ action: DriverAction; driver: Driver }>();
@@ -130,7 +138,7 @@ export default function Page({ drivers }: PageProps) {
                             <FilterTabs
                                 value={filters.tab}
                                 items={DRIVER_TABS}
-                                counts={filters.counts}
+                                counts={counts}
                                 onChange={filters.setTab}
                                 label="Filter status pengemudi"
                             />
@@ -145,31 +153,32 @@ export default function Page({ drivers }: PageProps) {
                             </div>
                         </div>
 
-                        {filters.rows.length > 0 ? (
-                            <DriverTable
-                                drivers={filters.rows}
-                                onEdit={formDialog.open}
-                                onAction={confirmAction}
-                                onPreviewPhoto={photoDialog.open}
-                                onShowActivity={activityDialog.open}
-                            />
-                        ) : drivers.length === 0 ? (
-                            <EmptyState
-                                icon={UserRound}
-                                title="Belum ada pengemudi"
-                                description="Tambahkan pengemudi pertama dengan tombol Tambah Pengemudi."
-                            />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada pengemudi yang cocok"
-                                description="Coba kata kunci lain atau ubah filter status."
-                                action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/filter berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {drivers.data.length > 0 ? (
+                                <DriverTable
+                                    drivers={drivers.data}
+                                    onEdit={formDialog.open}
+                                    onAction={confirmAction}
+                                    onPreviewPhoto={photoDialog.open}
+                                    onShowActivity={activityDialog.open}
+                                />
+                            ) : hasNoDrivers ? (
+                                <EmptyState
+                                    icon={UserRound}
+                                    title="Belum ada pengemudi"
+                                    description="Tambahkan pengemudi pertama dengan tombol Tambah Pengemudi."
+                                />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada pengemudi yang cocok"
+                                    description="Coba kata kunci lain atau ubah filter status."
+                                    action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {drivers.length} pengemudi
-                        </footer>
+                        <ListPagination page={drivers} noun="pengemudi" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>

@@ -66,6 +66,28 @@ class User extends Authenticatable
             ->orWhereHas('permissions', fn (Builder $q) => $q->where('resource', $resource)->where('action', $action))));
     }
 
+    /**
+     * Nama atau email mengandung kata kunci; kata kunci kosong = semua.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeSearch(Builder $query, string $keyword): void
+    {
+        if ($keyword !== '') {
+            $query->where(fn (Builder $q) => $q->where('name', 'like', "%{$keyword}%")->orWhere('email', 'like', "%{$keyword}%"));
+        }
+    }
+
+    /**
+     * User aktif (email terverifikasi), atau yang belum aktif jika $verified false.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeVerified(Builder $query, bool $verified = true): void
+    {
+        $verified ? $query->whereNotNull('email_verified_at') : $query->whereNull('email_verified_at');
+    }
+
     public function hasRole(string $name): bool
     {
         return $this->roles()->where('name', $name)->exists();

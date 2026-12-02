@@ -28,15 +28,16 @@ test('report list shows newest reports first with their name, period and file ur
     $older->forceFill(['created_at' => now()->subDay()])->save();
     FindingReport::create(['file_path' => 'finding-reports/form-temuan-monitoring-cartrack-2026-11-20-bbbbbb.pdf']);
 
-    $this->get('/finding-reports')
+    // Semua tanggal, karena kemarin bisa saja sudah bulan lalu (filter default bulan berjalan)
+    $this->get('/finding-reports?range=all')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('finding-reports-fleet', false) // halaman berada di pages/finding-reports-fleet/index.tsx
-            ->has('reports', 2)
-            ->where('reports.0.file_name', 'form-temuan-monitoring-cartrack-2026-11-20.pdf')
-            ->where('reports.0.period', '2026-11-20')
-            ->where('reports.0.file_url', fn (string $url) => str_ends_with($url, '/storage/finding-reports/form-temuan-monitoring-cartrack-2026-11-20-bbbbbb.pdf'))
-            ->where('reports.1.period', '2026-11-01'));
+            ->has('reports.data', 2)
+            ->where('reports.data.0.file_name', 'form-temuan-monitoring-cartrack-2026-11-20.pdf')
+            ->where('reports.data.0.period', '2026-11-20')
+            ->where('reports.data.0.file_url', fn (string $url) => str_ends_with($url, '/storage/finding-reports/form-temuan-monitoring-cartrack-2026-11-20-bbbbbb.pdf'))
+            ->where('reports.data.1.period', '2026-11-01'));
 });
 
 test('report form options come from the vehicles and drivers tables', function () {

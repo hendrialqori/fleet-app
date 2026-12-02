@@ -19,7 +19,7 @@ class DriverVerificationController extends Controller
             $driver->forceFill(['verified_at' => now()])->save();
         }
 
-        return to_route('drivers.index');
+        return back(fallback: route('drivers.index'));
     }
 
     /**
@@ -29,6 +29,6 @@ class DriverVerificationController extends Controller
     {
         $driver->forceFill(['verified_at' => null])->save();
 
-        return to_route('drivers.index');
+        return back(fallback: route('drivers.index'));
     }
 }

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
 import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
+import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
@@ -61,6 +62,8 @@ export default function Page({ logs, counts, filters: activeFilters, vehicles, d
     const detailDialog = useDialogState<DriverLog>();
     const editDialog = useDialogState<DriverLog>();
     const deleteDialog = useDialogState<DriverLog>();
+    // Satu dialog pratinjau untuk semua thumbnail foto di tabel
+    const photoDialog = useDialogState<{ src: string; title: string }>();
     const [deleting, setDeleting] = useState(false);
 
     const addLog = (values: DriverLogFormValues, helpers: SubmitHelpers) =>
@@ -121,7 +124,13 @@ export default function Page({ logs, counts, filters: activeFilters, vehicles, d
                         {/* Tabel diredupkan selama data halaman/filter berikutnya dimuat */}
                         <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
                             {logs.data.length > 0 ? (
-                                <LogTable logs={logs.data} onDetail={detailDialog.open} onEdit={editDialog.open} onDelete={deleteDialog.open} />
+                                <LogTable
+                                    logs={logs.data}
+                                    onDetail={detailDialog.open}
+                                    onEdit={editDialog.open}
+                                    onDelete={deleteDialog.open}
+                                    onPreviewPhoto={photoDialog.open}
+                                />
                             ) : hasNoLogs ? (
                                 <EmptyState
                                     icon={ClipboardList}
@@ -142,6 +151,14 @@ export default function Page({ logs, counts, filters: activeFilters, vehicles, d
                 </div>
             </div>
 
+            <PhotoPreviewDialog
+                title={photoDialog.data?.title ?? ''}
+                description="Foto bukti yang diunggah pengemudi"
+                src={photoDialog.data?.src ?? null}
+                open={photoDialog.isOpen}
+                onOpenChange={photoDialog.onOpenChange}
+                className="sm:max-w-2xl"
+            />
             {detailDialog.data && <LogDetailDialog log={detailDialog.data} open={detailDialog.isOpen} onOpenChange={detailDialog.onOpenChange} />}
             {editDialog.data && (
                 <EditLogDialog

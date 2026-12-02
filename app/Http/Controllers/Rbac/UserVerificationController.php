@@ -19,7 +19,7 @@ class UserVerificationController extends Controller
             $user->forceFill(['email_verified_at' => now()])->save();
         }
 
-        return to_route('users.index');
+        return back(fallback: route('users.index'));
     }
 
     /**
@@ -29,6 +29,6 @@ class UserVerificationController extends Controller
     {
         $user->forceFill(['email_verified_at' => null])->save();
 
-        return to_route('users.index');
+        return back(fallback: route('users.index'));
     }
 }

@@ -23,13 +23,13 @@ test('location list is ordered by name with the number of vehicles', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('location', false) // halaman berada di pages/location/index.tsx
-            ->has('locations', 2)
-            ->where('locations.0.name', 'Cabang Ketapang')
-            ->where('locations.0.address', null)
-            ->where('locations.0.vehicles_count', 0)
-            ->where('locations.1.name', 'Cabang Pontianak')
-            ->where('locations.1.address', 'Jl. Ahmad Yani No. 1')
-            ->where('locations.1.vehicles_count', 2));
+            ->has('locations.data', 2)
+            ->where('locations.data.0.name', 'Cabang Ketapang')
+            ->where('locations.data.0.address', null)
+            ->where('locations.data.0.vehicles_count', 0)
+            ->where('locations.data.1.name', 'Cabang Pontianak')
+            ->where('locations.data.1.address', 'Jl. Ahmad Yani No. 1')
+            ->where('locations.data.1.vehicles_count', 2));
 });
 
 test('a location can be created with trimmed input and an empty address saved as null', function () {

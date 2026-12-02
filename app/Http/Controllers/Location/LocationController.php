@@ -4,30 +4,46 @@ namespace App\Http\Controllers\Location;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Location\DeleteLocationRequest;
+use App\Http\Requests\Location\LocationIndexRequest;
 use App\Http\Requests\Location\LocationRequest;
 use App\Models\Location;
+use App\Support\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LocationController extends Controller
 {
-    public function index(): Response
+    private const PER_PAGE = 15;
+
+    /**
+     * Daftar lokasi dengan pencarian dan pagination di server.
+     */
+    public function index(LocationIndexRequest $request): Response|RedirectResponse
     {
+        $filters = $request->filters();
+
         $locations = Location::query()
+            ->search($filters['q'])
             ->withCount('vehicles')
             ->orderBy('name')
-            ->get(['id', 'name', 'address', 'created_at'])
-            ->map(fn (Location $location) => [
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE, ['id', 'name', 'address', 'created_at'])
+            ->withQueryString();
+
+        if (Pagination::isOutOfRange($locations)) {
+            return to_route('locations.index', [...$request->query(), 'page' => $locations->lastPage()]);
+        }
+
+        return Inertia::render('location', [
+            'locations' => Pagination::props($locations, fn (Location $location) => [
                 'id' => $location->id,
                 'name' => $location->name,
                 'address' => $location->address,
                 'vehicles_count' => $location->vehicles_count,
                 'created_at' => $location->created_at?->toIso8601String(),
-            ]);
-
-        return Inertia::render('location', [
-            'locations' => $locations,
+            ]),
+            'filters' => $filters,
         ]);
     }
 
@@ -35,14 +51,14 @@ class LocationController extends Controller
     {
         Location::create($request->safe()->only(['name', 'address']));
 
-        return to_route('locations.index');
+        return back(fallback: route('locations.index'));
     }
 
     public function update(LocationRequest $request, Location $location): RedirectResponse
     {
         $location->update($request->safe()->only(['name', 'address']));
 
-        return to_route('locations.index');
+        return back(fallback: route('locations.index'));
     }
 
     /**
@@ -52,6 +68,6 @@ class LocationController extends Controller
     {
         $location->delete();
 
-        return to_route('locations.index');
+        return back(fallback: route('locations.index'));
     }
 }

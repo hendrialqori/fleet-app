@@ -6,17 +6,24 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateRangePicker } from '@/components/date-range-picker';
 import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import { cn } from '@/lib/utils';
+import type { Paginated } from '@/types/pagination';
 import { FindingReportSheet } from './components/finding-report-sheet';
 import { PdfPreviewSheet } from './components/pdf-preview-sheet';
 import { ReportTable } from './components/report-table';
 import type { FindingReport } from './components/types';
 import { useReportFilters } from './hooks/use-report-filters';
+import type { ReportFilters } from './lib/filters';
 
 type PageProps = {
-    reports: FindingReport[];
+    reports: Paginated<FindingReport>;
+    filters: ReportFilters;
+    // false jika belum ada laporan sama sekali (bukan karena filter tanggal)
+    has_reports: boolean;
     // Pilihan di form temuan: no polisi (tabel vehicles) dan nama driver (tabel drivers)
     vehicles: string[];
     drivers: string[];
@@ -53,8 +60,8 @@ const uploadReport = (file: File) =>
         );
     });
 
-export default function Page({ reports, vehicles, drivers }: PageProps) {
-    const filters = useReportFilters(reports);
+export default function Page({ reports, filters: activeFilters, has_reports: hasReports, vehicles, drivers }: PageProps) {
+    const filters = useReportFilters(activeFilters);
     const [preview, setPreview] = useState<FindingReport | null>(null);
     const deleteDialog = useDialogState<FindingReport>();
     const [deleting, setDeleting] = useState(false);
@@ -100,25 +107,26 @@ export default function Page({ reports, vehicles, drivers }: PageProps) {
                             />
                         </div>
 
-                        {filters.rows.length > 0 ? (
-                            <ReportTable reports={filters.rows} onPreview={setPreview} onDelete={deleteDialog.open} />
-                        ) : reports.length === 0 ? (
-                            <EmptyState
-                                icon={FileText}
-                                title="Belum ada laporan temuan"
-                                description="Buat laporan pertama dengan tombol Buat Laporan Temuan."
-                            />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada laporan pada rentang tanggal ini"
-                                description="Coba rentang tanggal lain atau tampilkan semua tanggal."
-                                action={{ label: 'Tampilkan semua tanggal', onClick: filters.showAllDates }}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/rentang berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {reports.data.length > 0 ? (
+                                <ReportTable reports={reports.data} onPreview={setPreview} onDelete={deleteDialog.open} />
+                            ) : !hasReports ? (
+                                <EmptyState
+                                    icon={FileText}
+                                    title="Belum ada laporan temuan"
+                                    description="Buat laporan pertama dengan tombol Buat Laporan Temuan."
+                                />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada laporan pada rentang tanggal ini"
+                                    description="Coba rentang tanggal lain atau tampilkan semua tanggal."
+                                    action={{ label: 'Tampilkan semua tanggal', onClick: filters.showAllDates }}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {reports.length} laporan
-                        </footer>
+                        <ListPagination page={reports} noun="laporan" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>

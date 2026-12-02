@@ -25,12 +25,12 @@ test('vehicle list shows vehicles ordered by plate number', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('fleet', false) // halaman berada di pages/fleet/index.tsx
-            ->has('vehicles', 2)
-            ->where('vehicles.0.plate_number', 'B 9026 VCF')
-            ->where('vehicles.0.brand_model', 'Hino 135 HD')
-            ->where('vehicles.0.photo_url', fn (string $url) => str_ends_with($url, '/storage/vehicles/hino.jpg'))
-            ->where('vehicles.1.plate_number', 'KB 8546 YL')
-            ->where('vehicles.1.photo_url', null));
+            ->has('vehicles.data', 2)
+            ->where('vehicles.data.0.plate_number', 'B 9026 VCF')
+            ->where('vehicles.data.0.brand_model', 'Hino 135 HD')
+            ->where('vehicles.data.0.photo_url', fn (string $url) => str_ends_with($url, '/storage/vehicles/hino.jpg'))
+            ->where('vehicles.data.1.plate_number', 'KB 8546 YL')
+            ->where('vehicles.data.1.photo_url', null));
 });
 
 test('a vehicle can be created with a photo', function () {
@@ -177,8 +177,8 @@ test('a vehicle can be placed at a location and the list shows the location name
     expect(Vehicle::sole()->location_id)->toBe($location->id);
 
     $this->get('/vehicles')->assertInertia(fn (Assert $page) => $page
-        ->where('vehicles.0.location_id', $location->id)
-        ->where('vehicles.0.location_name', 'Cabang Pontianak')
+        ->where('vehicles.data.0.location_id', $location->id)
+        ->where('vehicles.data.0.location_name', 'Cabang Pontianak')
         ->where('locations', [['id' => $location->id, 'name' => 'Cabang Pontianak'], ['id' => $location->id + 1, 'name' => 'Cabang Singkawang']]));
 });
 

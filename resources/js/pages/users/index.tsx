@@ -6,11 +6,14 @@ import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
+import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
+import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
+import type { Paginated } from '@/types/pagination';
 import type { Role, SubmitHelpers, User } from '@/types/rbac';
 import { CreateUserDialog } from './components/create-user-dialog';
 import { EditUserDialog } from './components/edit-user-dialog';
@@ -18,10 +21,14 @@ import type { UserAction } from './components/user-table';
 import { UserTable } from './components/user-table';
 import { UserToolbar } from './components/user-toolbar';
 import { useUserFilters } from './hooks/use-user-filters';
+import type { StatusTab, UserFilters } from './lib/filters';
 import type { UserFormValues } from './schema/user';
 
 type PageProps = {
-    users: User[];
+    users: Paginated<User>;
+    // Jumlah user per tab, mengikuti pencarian & filter role
+    counts: Record<StatusTab, number>;
+    filters: UserFilters;
     roles: Role[];
 };
 
@@ -33,7 +40,7 @@ const toPayload = ({ name, email, password, roleIds }: UserFormValues) => ({
     role_ids: roleIds,
 });
 
-// preserveState agar filter tabel tidak hilang setelah data dimuat ulang
+// Server kembali ke halaman & filter yang sama; preserveState agar input pencarian tidak hilang
 const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     preserveScroll: true,
     preserveState: true,
@@ -41,7 +48,7 @@ const submitOptions = ({ close, setErrors }: SubmitHelpers) => ({
     onError: setErrors,
 });
 
-export default function Page({ users, roles }: PageProps) {
+export default function Page({ users, counts, filters: activeFilters, roles }: PageProps) {
     const page = usePage<SharedData>();
     const currentUserId = page.props.auth?.user?.id ?? null;
 
@@ -51,7 +58,9 @@ export default function Page({ users, roles }: PageProps) {
     const activityDialog = useDialogState<User>();
     const [pending, setPending] = useState(false);
 
-    const filters = useUserFilters(users, roles);
+    const filters = useUserFilters(activeFilters);
+    // Belum ada user sama sekali (bukan karena filter)
+    const hasNoUsers = users.total === 0 && !filters.isFiltered;
 
     const createUser = (values: UserFormValues, helpers: SubmitHelpers) =>
         router.post(route('users.store'), toPayload(values), submitOptions(helpers));
@@ -123,7 +132,7 @@ export default function Page({ users, roles }: PageProps) {
                     <section aria-label="Daftar user" className="overflow-hidden rounded-2xl border border-[#ECECEF] bg-white">
                         <UserToolbar
                             tab={filters.tab}
-                            counts={filters.counts}
+                            counts={counts}
                             query={filters.query}
                             role={filters.role}
                             roles={roles}
@@ -132,28 +141,29 @@ export default function Page({ users, roles }: PageProps) {
                             onRoleChange={filters.setRole}
                         />
 
-                        {filters.rows.length > 0 ? (
-                            <UserTable
-                                users={filters.rows}
-                                roles={roles}
-                                currentUserId={currentUserId}
-                                onEdit={editDialog.open}
-                                onAction={confirmAction}
-                                onShowActivity={activityDialog.open}
-                            />
-                        ) : users.length === 0 ? (
-                            <EmptyState title="Belum ada user" description="Tambahkan user pertama dengan tombol Tambah User." />
-                        ) : (
-                            <EmptyState
-                                title="Tidak ada user yang cocok"
-                                description="Coba kata kunci lain atau ubah filter role."
-                                action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
-                            />
-                        )}
+                        {/* Tabel diredupkan selama data halaman/filter berikutnya dimuat */}
+                        <div aria-busy={filters.loading} className={cn('transition-opacity', filters.loading && 'opacity-60')}>
+                            {users.data.length > 0 ? (
+                                <UserTable
+                                    users={users.data}
+                                    roles={roles}
+                                    currentUserId={currentUserId}
+                                    onEdit={editDialog.open}
+                                    onAction={confirmAction}
+                                    onShowActivity={activityDialog.open}
+                                />
+                            ) : hasNoUsers ? (
+                                <EmptyState title="Belum ada user" description="Tambahkan user pertama dengan tombol Tambah User." />
+                            ) : (
+                                <EmptyState
+                                    title="Tidak ada user yang cocok"
+                                    description="Coba kata kunci lain atau ubah filter role."
+                                    action={filters.isFiltered ? { label: 'Reset filter', onClick: filters.resetFilters } : undefined}
+                                />
+                            )}
+                        </div>
 
-                        <footer className="text-muted-foreground border-t border-[#F0F0F2] px-5 py-3 text-sm">
-                            Menampilkan {filters.rows.length} dari {users.length} user
-                        </footer>
+                        <ListPagination page={users} noun="user" onPageChange={filters.setPage} disabled={filters.loading} />
                     </section>
                 </div>
             </div>

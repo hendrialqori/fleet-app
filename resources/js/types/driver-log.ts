@@ -12,11 +12,15 @@ export type DriverLog = {
     plate_number: string | null;
     // true = mengisi BBM (ada foto nota BBM)
     refueled: boolean;
-    // URL foto bukti; null jika tidak diunggah
-    photos: {
-        fuel_from_zero: string | null;
-        odometer_start: string | null;
-        odometer_end: string | null;
-        fuel_receipt: string | null;
-    };
+    // URL foto bukti ukuran asli (pratinjau & detail); null jika tidak diunggah
+    photos: LogPhotoUrls;
+    // URL thumbnail kecil untuk tabel (foto asli jika thumbnail belum dibuat); null jika tidak diunggah
+    thumbnails: LogPhotoUrls;
+};
+
+export type LogPhotoUrls = {
+    fuel_from_zero: string | null;
+    odometer_start: string | null;
+    odometer_end: string | null;
+    fuel_receipt: string | null;
 };
