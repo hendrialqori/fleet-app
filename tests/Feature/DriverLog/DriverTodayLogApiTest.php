@@ -2,7 +2,6 @@
 
 use App\Models\Driver;
 use App\Models\DriverLog;
-use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\DriverToken;
 use Illuminate\Http\UploadedFile;
@@ -141,7 +140,63 @@ test('the upload is validated', function (Closure $payload, string $field, strin
     'invalid plate format' => [fn () => ['plate_number' => '8546-KB'], 'plate_number', 'Format no polisi tidak valid. Contoh: KB 8082 CG.'],
     'photo is not an image' => [fn () => ['plate_number' => 'KB 8546 YL', 'odometer_end' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], 'odometer_end', 'Foto harus berupa gambar.'],
     'photo too large' => [fn () => ['plate_number' => 'KB 8546 YL', 'fuel_receipt' => fakePhoto('besar.jpg', 6000)], 'fuel_receipt', 'Ukuran foto maksimal 5 MB.'],
+    'receipt time not a date' => [fn () => ['plate_number' => 'KB 8546 YL', 'fuel_receipt' => fakePhoto('nota.jpg'), 'fuel_receipt_uploaded_at' => 'kemarin sore'], 'fuel_receipt_uploaded_at', 'Format waktu nota BBM tidak valid.'],
+    'receipt time in the future' => [fn () => ['plate_number' => 'KB 8546 YL', 'fuel_receipt' => fakePhoto('nota.jpg'), 'fuel_receipt_uploaded_at' => '2026-11-20T08:10:00+07:00'], 'fuel_receipt_uploaded_at', 'Waktu nota BBM tidak boleh di masa depan.'],
+    'receipt time on another day' => [fn () => ['plate_number' => 'KB 8546 YL', 'fuel_receipt' => fakePhoto('nota.jpg'), 'fuel_receipt_uploaded_at' => '2026-11-19T21:00:00+07:00'], 'fuel_receipt_uploaded_at', 'Waktu nota BBM harus tanggal hari ini.'],
+    'receipt time without a receipt' => [fn () => ['plate_number' => 'KB 8546 YL', 'fuel_receipt_uploaded_at' => '2026-11-20T07:00:00+07:00'], 'fuel_receipt_uploaded_at', 'Unggah foto nota BBM bersama waktunya.'],
 ]);
+
+test('the fuel receipt time taken on the phone is stored instead of the upload time', function () {
+    // 00:15 UTC = 07:15 WIB, diambil saat tidak ada sinyal lalu baru terkirim pukul 08:00
+    $this->post('/api/driver/activity-logs/today', [
+        'plate_number' => 'KB 8546 YL',
+        'fuel_receipt' => fakePhoto('nota.jpg'),
+        'fuel_receipt_uploaded_at' => '2026-11-20T00:15:00.000Z',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('log.fuel_receipt_uploaded_at', fn (string $value) => str_starts_with($value, '2026-11-20T07:15:00'));
+
+    $log = DriverLog::sole();
+    expect($log->fuel_receipt_uploaded_at->toDateTimeString())->toBe('2026-11-20 07:15:00')
+        ->and($log->created_at->toDateTimeString())->toBe('2026-11-20 08:00:00');
+});
+
+test('a receipt time a few minutes ahead of the server clock is accepted', function () {
+    $this->post('/api/driver/activity-logs/today', [
+        'plate_number' => 'KB 8546 YL',
+        'fuel_receipt' => fakePhoto('nota.jpg'),
+        'fuel_receipt_uploaded_at' => '2026-11-20T08:04:00+07:00',
+    ])->assertCreated();
+
+    expect(DriverLog::sole()->fuel_receipt_uploaded_at->toDateTimeString())->toBe('2026-11-20 08:04:00');
+});
+
+test('the receipt photo and its time can still be replaced later', function () {
+    $this->post('/api/driver/activity-logs/today', [
+        'plate_number' => 'KB 8546 YL',
+        'fuel_receipt' => fakePhoto('lama.jpg'),
+        'fuel_receipt_uploaded_at' => '2026-11-20T07:15:00+07:00',
+    ])->assertCreated();
+
+    $this->travelTo(Carbon::parse('2026-11-20 12:00:00'));
+    $this->post('/api/driver/activity-logs/today', [
+        'fuel_receipt' => fakePhoto('baru.jpg'),
+        'fuel_receipt_uploaded_at' => '2026-11-20T11:40:00+07:00',
+    ])->assertOk();
+
+    expect(DriverLog::sole()->fuel_receipt_uploaded_at->toDateTimeString())->toBe('2026-11-20 11:40:00');
+});
+
+test('the receipt time alone can be corrected once a receipt exists', function () {
+    $this->post('/api/driver/activity-logs/today', ['plate_number' => 'KB 8546 YL', 'fuel_receipt' => fakePhoto('nota.jpg')])->assertCreated();
+    $photo = DriverLog::sole()->fuel_receipt_photo;
+
+    $this->post('/api/driver/activity-logs/today', ['fuel_receipt_uploaded_at' => '2026-11-20T07:30:00+07:00'])->assertOk();
+
+    $log = DriverLog::sole();
+    expect($log->fuel_receipt_uploaded_at->toDateTimeString())->toBe('2026-11-20 07:30:00')
+        ->and($log->fuel_receipt_photo)->toBe($photo);
+});
 
 test('after the first upload an empty request is rejected', function () {
     $this->post('/api/driver/activity-logs/today', ['plate_number' => 'KB 8546 YL']);

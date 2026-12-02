@@ -1,6 +1,6 @@
 import { AppSidebar } from "@/components/app-sidebar"
-import { NotificationMenu } from "@/components/notifications/notification-menu"
-import { SAMPLE_NOTIFICATIONS } from "@/components/notifications/sample-notifications"
+import { NotificationBell } from "@/components/notifications/notification-bell"
+import { PushSoundPlayer } from "@/components/notifications/push-sound-player"
 import {
   SidebarInset,
   SidebarProvider,
@@ -10,6 +10,8 @@ import {
 export default function AppMainLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
+      {/* Memutar suara notifikasi browser saat ada push masuk dan tab ini terbuka */}
+      <PushSoundPlayer />
       <AppSidebar />
       {/* min-w-0: konten lebar (tabel) digulir di dalam kartunya, tidak melebarkan seluruh halaman */}
       <SidebarInset className="min-w-0">
@@ -17,8 +19,7 @@ export default function AppMainLayout({ children }: { children: React.ReactNode 
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center justify-between gap-2 px-4 w-full">
             <SidebarTrigger className="-ml-1" />
-            {/* Sementara memakai data contoh; aksi (tandai dibaca, buka halaman) belum ada logic-nya */}
-            <NotificationMenu notifications={SAMPLE_NOTIFICATIONS} />
+            <NotificationBell />
           </div>
         </header>
         {/* flex-1 + flex-col agar konten halaman bisa mengisi sisa tinggi di bawah header */}

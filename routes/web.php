@@ -8,6 +8,8 @@ use App\Http\Controllers\Driver\DriverVerificationController;
 use App\Http\Controllers\DriverLog\DriverLogController;
 use App\Http\Controllers\FindingReport\FindingReportController;
 use App\Http\Controllers\Location\LocationController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Rbac\PermissionController;
 use App\Http\Controllers\Rbac\PermissionResourceController;
 use App\Http\Controllers\Rbac\RoleController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\Rbac\RolePermissionController;
 use App\Http\Controllers\Rbac\UserController;
 use App\Http\Controllers\Rbac\UserVerificationController;
 use App\Http\Controllers\ServiceRequest\ServiceRequestController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Vehicle\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +32,23 @@ Route::middleware('auth')->group(function () {
     // Dashboard bisa dibuka semua user; isinya mengikuti permission (lihat DashboardController)
     Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // Menu lonceng: notifikasi milik user sendiri
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->whereUuid('notification')
+        ->name('notifications.read');
+
+    // Pengaturan milik user sendiri, terbuka untuk semua user
+    Route::get('settings/notifications', [NotificationSettingsController::class, 'index'])->name('settings.notifications');
+
+    // Notifikasi browser (Web Push) milik user sendiri; penerima tiap notifikasi disaring per permission saat dikirim
+    Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
+    Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy');
+    Route::post('push-subscriptions/test', [PushSubscriptionController::class, 'test'])->name('push-subscriptions.test');
+    Route::delete('push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroyDevice'])
+        ->whereNumber('pushSubscription')
+        ->name('push-subscriptions.devices.destroy');
 
     /*
      * Permission dicek per route lewat middleware "permission:{resource}:{action}" (EnsureUserHasPermission):

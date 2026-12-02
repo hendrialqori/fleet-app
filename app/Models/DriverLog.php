@@ -169,8 +169,9 @@ class DriverLog extends Model
      *
      * @param  array<string, UploadedFile>  $photos  key sesuai PHOTO_FIELDS
      * @param  CarbonInterface|null  $uploadedAt  waktu upload; default sekarang (log tambahan admin memakai waktu kegiatannya)
+     * @param  CarbonInterface|null  $fuelReceiptUploadedAt  waktu nota dari HP (PWA); default $uploadedAt
      */
-    public function saveUpload(?int $vehicleId, array $photos, ?CarbonInterface $uploadedAt = null): void
+    public function saveUpload(?int $vehicleId, array $photos, ?CarbonInterface $uploadedAt = null, ?CarbonInterface $fuelReceiptUploadedAt = null): void
     {
         if ($vehicleId !== null) {
             $this->vehicle_id = $vehicleId;
@@ -193,8 +194,10 @@ class DriverLog extends Model
             $this->{$column} = $photos[$field]->store($folder, 'public');
         }
 
-        if (isset($photos['fuel_receipt'])) {
-            $this->fuel_receipt_uploaded_at = $uploadedAt;
+        // Waktu nota dari HP (upload tertunda saat tidak ada sinyal) dipakai bila dikirim, juga untuk
+        // mengoreksi waktu nota yang sudah ada tanpa mengganti fotonya
+        if (isset($photos['fuel_receipt']) || ($fuelReceiptUploadedAt && $this->fuel_receipt_photo)) {
+            $this->fuel_receipt_uploaded_at = $fuelReceiptUploadedAt ?? $uploadedAt;
         }
 
         $this->save();

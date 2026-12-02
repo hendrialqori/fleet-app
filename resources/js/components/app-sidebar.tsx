@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChartSpline, ClipboardList, FileSearch, KeyRound, MapPin, Truck, UserRound, Users, Wrench } from 'lucide-react';
+import { Bell, ChartSpline, ClipboardList, FileSearch, KeyRound, MapPin, Truck, UserRound, Users, Wrench } from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain, type NavSection } from '@/components/nav-main';
@@ -46,6 +46,11 @@ const SECTIONS: NavSection[] = [
             { title: 'Users', url: '/users', icon: Users },
             { title: 'Permission', url: '/permissions', icon: KeyRound },
         ],
+    },
+    {
+        // Pengaturan milik user sendiri; tampil untuk semua user
+        title: 'Pengaturan',
+        items: [{ title: 'Notifikasi', url: '/settings/notifications', icon: Bell }],
     },
 ];
 
