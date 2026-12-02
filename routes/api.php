@@ -33,7 +33,6 @@ Route::prefix('driver')->name('api.driver.')->group(function () {
                 Route::put('{serviceRequest}', 'update')->name('update');
                 Route::delete('{serviceRequest}', 'destroy')->name('destroy');
                 Route::post('{serviceRequest}/approval', 'approve')->name('approve');
-                Route::put('{serviceRequest}/items', 'updateItems')->name('items.update');
                 Route::post('{serviceRequest}/completion', 'complete')->name('complete');
             });
     });

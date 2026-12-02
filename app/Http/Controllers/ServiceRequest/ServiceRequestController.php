@@ -54,7 +54,6 @@ class ServiceRequestController extends Controller
                 'workshop_name' => $item->workshop_name,
                 'complaint' => $item->complaint,
                 'service_types' => $item->serviceTypeLabels(),
-                'additional_items' => $item->additional_items ?? [],
                 'approved_at' => $item->approved_at?->toIso8601String(),
                 'approver_name' => $item->approver_name,
                 'completed_at' => $item->completed_at?->toIso8601String(),

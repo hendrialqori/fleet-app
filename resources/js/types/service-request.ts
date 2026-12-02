@@ -18,8 +18,6 @@ export type ServiceRequest = {
     complaint: string;
     // Label jenis service, contoh ["Ganti Oli", "Service AC"]
     service_types: string[];
-    // Pekerjaan di luar pengajuan, urut sesuai nomor
-    additional_items: string[];
     approved_at: string | null; // ISO datetime
     approver_name: string | null;
     completed_at: string | null; // ISO datetime

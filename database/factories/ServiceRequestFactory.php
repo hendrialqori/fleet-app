@@ -26,7 +26,6 @@ class ServiceRequestFactory extends Factory
             'workshop_name' => 'Bengkel Maju Motor',
             'complaint' => 'Roda depan kiri bunyi saat belok.',
             'service_types' => ['ganti-oli'],
-            'additional_items' => null,
         ];
     }
 

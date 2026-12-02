@@ -12,10 +12,10 @@ pending (Belum di-approve) ──approve──▶ approved (Disetujui) ──com
 | Status | Pengaju | Supervisor driver (driver lain) |
 |---|---|---|
 | `pending` | ubah, hapus | approve |
-| `approved` | ganti item tambahan, selesaikan | - |
+| `approved` | isi jam pulang & selesaikan | - |
 | `completed` | - | - |
 
-Tidak ada penolakan. Supervisor tidak bisa meng-approve pengajuannya sendiri. Pengajuan juga bisa di-approve admin dari admin app.
+Tidak ada penolakan dan tidak ada item tambahan setelah service: pekerjaan tambahan diajukan sebagai pengajuan baru. Supervisor tidak bisa meng-approve pengajuannya sendiri. Pengajuan juga bisa di-approve admin dari admin app.
 
 ## Hak akses
 
@@ -33,7 +33,7 @@ PWA menentukan tombol dari permission + status + pemilik pengajuan (`service_req
 | Ajukan service | punya `service-requests:create` |
 | Ubah, Hapus | pemilik dan `status === "pending"` |
 | Approve, daftar approval | punya `service-requests:approve`, bukan pemilik, dan `status === "pending"` |
-| Tambah item, Isi jam pulang & selesaikan | pemilik dan `status === "approved"` |
+| Isi jam pulang & selesaikan | pemilik dan `status === "approved"` |
 
 Server tetap memeriksa aturan yang sama; aksi yang tidak boleh dibalas `403` dengan pesan alasannya.
 
@@ -50,7 +50,6 @@ Server tetap memeriksa aturan yang sama; aksi yang tidak boleh dibalas `403` den
 | Ubah pengajuan | `PUT /service-requests/{id}` |
 | Hapus pengajuan | `DELETE /service-requests/{id}` |
 | Approve pengajuan | `POST /service-requests/{id}/approval` |
-| Tambah item (setelah approve) | `PUT /service-requests/{id}/items` |
 | Isi jam pulang & selesaikan | `POST /service-requests/{id}/completion` |
 
 ### `GET /service-types`
@@ -127,16 +126,6 @@ Respons `204` tanpa isi.
 
 Tanpa body. Respons `{ "service_request": { ... } }` dengan `status: "approved"`.
 
-### `PUT /service-requests/{id}/items`
-
-Selalu kirim seluruh daftar item; array kosong menghapus semua item.
-
-```json
-{ "additional_items": ["Isi ulang freon AC", "Ganti filter kabin"] }
-```
-
-Maksimal 20 item, tiap item wajib diisi dan maksimal 255 karakter.
-
 ### `POST /service-requests/{id}/completion`
 
 ```json
@@ -160,7 +149,6 @@ Format `YYYY-MM-DD HH:MM` (tanggal + jam, karena kendaraan bisa menginap di beng
   "workshop_name": "Bengkel Sinar Jaya",
   "complaint": "AC tidak dingin sejak 2 hari terakhir.",
   "service_types": [{ "value": "service-ac", "label": "Service AC" }],
-  "additional_items": ["Isi ulang freon AC", "Ganti filter kabin"],
   "approved_at": "2026-11-24T09:12:00+07:00",
   "approver_name": "Hendra",
   "approver_role": "supervisor",
@@ -177,7 +165,6 @@ Format `YYYY-MM-DD HH:MM` (tanggal + jam, karena kendaraan bisa menginap di beng
 | `vehicle`, `driver` | `null` jika kendaraan / driver sudah dihapus |
 | `created_at` | waktu pengajuan ("Diajukan oleh Amirudin · 08.40") |
 | `approver_name`, `approver_role` | `approver_role`: `supervisor` (driver dari PWA) atau `admin` (dari admin app); `null` jika belum di-approve |
-| `additional_items` | selalu array, kosong jika belum ada |
 
 ## Error
 

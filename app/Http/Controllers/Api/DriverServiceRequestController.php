@@ -8,7 +8,6 @@ use App\Http\Requests\ServiceRequest\CompleteServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\DeleteServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestIndexRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestRequest;
-use App\Http\Requests\ServiceRequest\UpdateServiceRequestItemsRequest;
 use App\Models\Driver;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -20,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Pengajuan service kendaraan untuk aplikasi PWA driver: daftar, detail, ajukan, ubah/hapus
- * (selama belum di-approve), approve (supervisor driver), item tambahan, dan selesaikan.
+ * (selama belum di-approve), approve (supervisor driver), dan selesaikan.
  */
 class DriverServiceRequestController extends Controller
 {
@@ -120,16 +119,6 @@ class DriverServiceRequestController extends Controller
     }
 
     /**
-     * Ganti seluruh daftar item "Tambahan setelah service".
-     */
-    public function updateItems(UpdateServiceRequestItemsRequest $request, ServiceRequest $serviceRequest): JsonResponse
-    {
-        $serviceRequest->update(['additional_items' => $request->items()]);
-
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
-    }
-
-    /**
      * Isi jam pulang dan selesaikan pengajuan.
      */
     public function complete(CompleteServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
@@ -164,7 +153,6 @@ class DriverServiceRequestController extends Controller
                 fn (string $type) => ['value' => $type, 'label' => ServiceRequest::SERVICE_TYPES[$type] ?? $type],
                 $item->service_types ?? [],
             ),
-            'additional_items' => $item->additional_items ?? [],
             'approved_at' => $item->approved_at?->toIso8601String(),
             'approver_name' => $item->approver_name,
             // Asal approval: "supervisor" (driver di PWA) atau "admin" (user di admin app); null jika belum

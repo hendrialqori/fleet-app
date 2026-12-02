@@ -15,7 +15,8 @@ use Illuminate\Support\Carbon;
  * Pengajuan service kendaraan dari aplikasi PWA driver.
  *
  * Alur: belum di-approve (pengaju bisa edit/hapus) → disetujui oleh supervisor-driver atau user admin
- * (pengaju bisa mengisi item tambahan) → selesai (jam pulang diisi, semua terkunci). Tidak ada penolakan.
+ * → selesai (pengaju mengisi jam pulang, semua terkunci). Tidak ada penolakan. Pekerjaan tambahan setelah
+ * service diajukan sebagai pengajuan baru.
  */
 class ServiceRequest extends Model
 {
@@ -46,8 +47,6 @@ class ServiceRequest extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
-    public const MAX_ADDITIONAL_ITEMS = 20;
-
     /**
      * Asal approval (kolom approver_role): supervisor driver dari PWA, atau user dari admin app.
      */
@@ -69,7 +68,6 @@ class ServiceRequest extends Model
         'workshop_name',
         'complaint',
         'service_types',
-        'additional_items',
     ];
 
     /**
@@ -84,7 +82,6 @@ class ServiceRequest extends Model
             'approved_at' => 'datetime',
             'completed_at' => 'datetime',
             'service_types' => 'array',
-            'additional_items' => 'array',
         ];
     }
 
@@ -201,7 +198,7 @@ class ServiceRequest extends Model
      * Dipakai Form Request (403 dengan pesan). PWA menyembunyikan tombol dengan aturan yang sama,
      * dari driver.permissions (/me) + status & pemilik pengajuan; lihat docs/api/driver-service-requests.md.
      *
-     * @param  'update'|'delete'|'approve'|'update_items'|'complete'  $action
+     * @param  'update'|'delete'|'approve'|'complete'  $action
      */
     public function denialFor(string $action, Driver $driver): ?string
     {
@@ -219,8 +216,8 @@ class ServiceRequest extends Model
                 ! $this->isPending() => 'Pengajuan ini sudah di-approve.',
                 default => null,
             },
-            'update_items', 'complete' => match (true) {
-                ! $isOwner => 'Hanya pengaju yang bisa mengisi pengajuan ini.',
+            'complete' => match (true) {
+                ! $isOwner => 'Hanya pengaju yang bisa menyelesaikan pengajuan ini.',
                 $this->isPending() => 'Pengajuan belum di-approve.',
                 $this->isCompleted() => 'Pengajuan sudah selesai.',
                 default => null,
@@ -309,7 +306,6 @@ class ServiceRequest extends Model
             'workshop_name' => 'bengkel',
             'complaint' => 'keluhan',
             'service_types' => 'jenis service',
-            'additional_items' => 'item tambahan',
         ];
     }
 
@@ -321,7 +317,6 @@ class ServiceRequest extends Model
         return match ($key) {
             'service_date' => $value ? Carbon::parse($value)->format('d/m/Y') : '-',
             'service_types' => $list ? implode(', ', array_map(fn ($type) => self::SERVICE_TYPES[$type] ?? $type, $list)) : '-',
-            'additional_items' => $list ? implode(', ', $list) : '-',
             default => null,
         };
     }

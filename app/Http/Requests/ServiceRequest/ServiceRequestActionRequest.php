@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
 abstract class ServiceRequestActionRequest extends FormRequest
 {
     /**
-     * @return 'update'|'delete'|'approve'|'update_items'|'complete'
+     * @return 'update'|'delete'|'approve'|'complete'
      */
     abstract protected function action(): string;
 

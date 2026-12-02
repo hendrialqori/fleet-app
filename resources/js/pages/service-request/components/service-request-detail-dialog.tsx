@@ -87,21 +87,6 @@ export function ServiceRequestDetailDialog({ request, open, onOpenChange, onAppr
                     )}
                 </section>
 
-                {request.status !== 'pending' && (
-                    <section className="flex flex-col gap-1.5 border-t pt-4 text-sm">
-                        <h3 className="font-medium">Tambahan setelah service</h3>
-                        {request.additional_items.length > 0 ? (
-                            <ol className="list-decimal pl-5">
-                                {request.additional_items.map((item, index) => (
-                                    <li key={index}>{item}</li>
-                                ))}
-                            </ol>
-                        ) : (
-                            <p className="text-muted-foreground">Tidak ada pekerjaan tambahan</p>
-                        )}
-                    </section>
-                )}
-
                 {request.status === 'pending' && (
                     <Guard allow="service-requests:approve">
                         <DialogFooter>

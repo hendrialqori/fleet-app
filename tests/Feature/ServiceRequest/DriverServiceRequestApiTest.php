@@ -64,7 +64,6 @@ test('a driver can submit a service request', function () {
             ['value' => 'ganti-oli', 'label' => 'Ganti Oli'],
             ['value' => 'perbaikan-kaki-kaki', 'label' => 'Perbaikan Kaki-kaki'],
         ])
-        ->assertJsonPath('service_request.additional_items', [])
         // Hak akses ada di /me (driver.permissions), tidak di respons pengajuan
         ->assertJsonMissingPath('service_request.can');
 
@@ -225,39 +224,14 @@ test('approving is refused for regular drivers, own requests, and approved reque
     $this->postJson("/api/driver/service-requests/{$approved->id}/approval")->assertForbidden();
 });
 
-test('the owner can replace the additional items after approval', function () {
+test('additional items after service no longer exist; extra work is a new request', function () {
     $request = ServiceRequest::factory()->for($this->driver)->approved()->create();
 
-    $this->putJson("/api/driver/service-requests/{$request->id}/items", [
-        'additional_items' => ['Isi ulang freon AC', 'Ganti filter kabin'],
-    ])->assertOk()->assertJsonPath('service_request.additional_items', ['Isi ulang freon AC', 'Ganti filter kabin']);
-
-    $this->putJson("/api/driver/service-requests/{$request->id}/items", ['additional_items' => []])
+    $this->putJson("/api/driver/service-requests/{$request->id}/items", ['additional_items' => ['Ganti filter']])->assertNotFound();
+    $this->getJson("/api/driver/service-requests/{$request->id}")
         ->assertOk()
-        ->assertJsonPath('service_request.additional_items', []);
-
-    expect($request->refresh()->additional_items)->toBeNull();
+        ->assertJsonMissingPath('service_request.additional_items');
 });
-
-test('additional items are refused before approval and after completion', function () {
-    $pending = ServiceRequest::factory()->for($this->driver)->create();
-    $completed = ServiceRequest::factory()->for($this->driver)->completed()->create();
-
-    $this->putJson("/api/driver/service-requests/{$pending->id}/items", ['additional_items' => ['A']])->assertForbidden();
-    $this->putJson("/api/driver/service-requests/{$completed->id}/items", ['additional_items' => ['A']])->assertForbidden();
-});
-
-test('additional items are validated', function (mixed $items) {
-    $request = ServiceRequest::factory()->for($this->driver)->approved()->create();
-
-    $this->putJson("/api/driver/service-requests/{$request->id}/items", ['additional_items' => $items])
-        ->assertUnprocessable();
-})->with([
-    'not a list' => ['isi freon'],
-    'empty item' => [['']],
-    'too long item' => [[str_repeat('a', 256)]],
-    'too many items' => [array_fill(0, ServiceRequest::MAX_ADDITIONAL_ITEMS + 1, 'item')],
-]);
 
 test('the owner can complete an approved request with a return time on a later day', function () {
     $request = ServiceRequest::factory()->for($this->driver)->approved()->create([

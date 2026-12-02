@@ -105,7 +105,6 @@ test('editing, deleting, updating items and completing a request do not notify',
         'complaint' => 'Diubah.',
     ])->assertOk();
     $this->deleteJson("/api/driver/service-requests/{$toDelete->id}")->assertNoContent();
-    $this->putJson("/api/driver/service-requests/{$approved->id}/items", ['additional_items' => ['Ganti filter']])->assertOk();
     $this->postJson("/api/driver/service-requests/{$approved->id}/completion", ['returned_at' => '2026-12-01 08:40'])->assertOk();
 
     Notification::assertNothingSent();
