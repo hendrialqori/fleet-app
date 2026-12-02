@@ -52,6 +52,7 @@ class DriverAuthController extends Controller
             'id' => $driver->id,
             'username' => $driver->username,
             'fullname' => $driver->fullname,
+            'position' => $driver->position,
             'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
         ];
     }

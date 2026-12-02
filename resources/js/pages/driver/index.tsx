@@ -26,9 +26,10 @@ type PageProps = {
 };
 
 // Bentuk body request sesuai App\Http\Requests\Driver\DriverRequest (dikirim sebagai multipart karena ada file)
-const toPayload = ({ username, fullname, password, photo, removePhoto }: DriverFormValues) => ({
+const toPayload = ({ username, fullname, position, password, photo, removePhoto }: DriverFormValues) => ({
     username,
     fullname,
+    position,
     password: password ?? '',
     ...(photo ? { photo } : {}),
     remove_photo: removePhoto,

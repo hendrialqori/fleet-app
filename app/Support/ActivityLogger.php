@@ -38,7 +38,7 @@ class ActivityLogger
      *
      * @var list<string>
      */
-    public const SUPER_ADMIN_ACTIONS = ['create', 'update', 'delete', 'login'];
+    public const SUPER_ADMIN_ACTIONS = ['create', 'update', 'delete', 'login', 'approve'];
 
     /**
      * Log otomatis dari trait LogsActivity. Update tanpa perubahan pada field yang dicatat

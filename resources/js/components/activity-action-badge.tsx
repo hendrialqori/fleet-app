@@ -8,6 +8,8 @@ const ACTION_LABELS: Record<string, string> = {
     delete: 'Hapus',
     login: 'Login',
     logout: 'Logout',
+    approve: 'Approve',
+    complete: 'Selesai',
 };
 
 const ACTION_CLASSES: Record<string, string> = {

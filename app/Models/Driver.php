@@ -18,11 +18,23 @@ class Driver extends Authenticatable
     use HasFactory, LogsActivity;
 
     /**
+     * Pilihan jabatan driver (nilai => label).
+     *
+     * @var array<string, string>
+     */
+    public const POSITIONS = [
+        'driver' => 'Driver',
+        'supervisor-driver' => 'Supervisor Driver',
+    ];
+
+    public const DEFAULT_POSITION = 'driver';
+
+    /**
      * verified_at sengaja tidak ada di sini; hanya diubah lewat aksi verifikasi admin (forceFill).
      *
      * @var list<string>
      */
-    protected $fillable = ['username', 'fullname', 'password', 'photo'];
+    protected $fillable = ['username', 'fullname', 'position', 'password', 'photo'];
 
     /**
      * @var list<string>
@@ -42,6 +54,14 @@ class Driver extends Authenticatable
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Supervisor driver bisa meng-approve pengajuan service driver lain.
+     */
+    public function isSupervisor(): bool
+    {
+        return $this->position === 'supervisor-driver';
     }
 
     public function activityModule(): string
@@ -69,6 +89,7 @@ class Driver extends Authenticatable
         return [
             'username' => 'username',
             'fullname' => 'nama',
+            'position' => 'jabatan',
             'verified_at' => 'status',
             'photo' => 'foto',
         ];
@@ -78,6 +99,7 @@ class Driver extends Authenticatable
     {
         return match ($key) {
             'verified_at' => $value ? 'aktif' : 'belum aktif',
+            'position' => self::POSITIONS[$value] ?? $value,
             'photo' => $value ? 'ada' : 'kosong',
             default => null,
         };

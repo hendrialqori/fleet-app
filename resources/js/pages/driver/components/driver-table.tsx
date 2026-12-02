@@ -4,10 +4,11 @@ import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { PhotoAvatar } from '@/components/photo-avatar';
 import { RelativeDate } from '@/components/relative-date';
 import { TableRowActions } from '@/components/table-row-actions';
+import { Badge } from '@/components/ui/badge';
 import { VerificationStatus } from '@/components/verification-status';
 import { usePermission } from '@/hooks/use-permission';
 import { getInitials } from '@/lib/format';
-import type { Driver } from '@/types/driver';
+import { driverPositionLabel, type Driver } from '@/types/driver';
 
 // Aksi baris yang butuh konfirmasi sebelum request dikirim
 export type DriverAction = 'verify' | 'deactivate' | 'delete';
@@ -20,7 +21,7 @@ type DriverTableProps = {
     onShowActivity: (driver: Driver) => void;
 };
 
-const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
+const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Jabatan' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
 export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowActivity }: DriverTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
@@ -43,6 +44,11 @@ export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowA
                                 <p className="text-muted-foreground truncate">{driver.username}</p>
                             </div>
                         </div>
+                    </ListCell>
+                    <ListCell>
+                        <Badge variant={driver.position === 'supervisor-driver' ? 'default' : 'secondary'}>
+                            {driverPositionLabel(driver.position)}
+                        </Badge>
                     </ListCell>
                     <ListCell>
                         <VerificationStatus verifiedAt={driver.verified_at} verb="Diaktifkan" />

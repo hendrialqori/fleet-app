@@ -6,6 +6,7 @@ use App\Models\FindingReport;
 use App\Models\Location;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +27,9 @@ dataset('protected routes', [
     'finding report list' => ['get', fn () => '/finding-reports', 'finding-reports:read'],
     'finding report create' => ['post', fn () => '/finding-reports', 'finding-reports:create'],
     'finding report delete' => ['delete', fn () => '/finding-reports/'.FindingReport::factory()->create()->id, 'finding-reports:delete'],
+    'service request list' => ['get', fn () => '/service-requests', 'service-requests:read'],
+    'service request approve' => ['post', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id.'/approval', 'service-requests:approve'],
+    'service request delete' => ['delete', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id, 'service-requests:delete'],
     'vehicle list' => ['get', fn () => '/vehicles', 'vehicles:read'],
     'vehicle create' => ['post', fn () => '/vehicles', 'vehicles:create'],
     'vehicle update' => ['put', fn () => '/vehicles/'.Vehicle::factory()->create()->id, 'vehicles:update'],
