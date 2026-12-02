@@ -18,10 +18,21 @@ class DriverFactory extends Factory
         return [
             'username' => fake()->unique()->userName(),
             'fullname' => strtoupper(fake()->name()),
+            'position' => Driver::DEFAULT_POSITION,
             'verified_at' => now(),
             'password' => 'password',
             'photo' => null,
         ];
+    }
+
+    /**
+     * Driver dengan jabatan supervisor driver.
+     */
+    public function supervisor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'position' => 'supervisor-driver',
+        ]);
     }
 
     /**

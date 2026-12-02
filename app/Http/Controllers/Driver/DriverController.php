@@ -21,11 +21,12 @@ class DriverController extends Controller
     {
         $drivers = Driver::query()
             ->orderBy('fullname')
-            ->get(['id', 'username', 'fullname', 'password', 'verified_at', 'photo', 'created_at'])
+            ->get(['id', 'username', 'fullname', 'position', 'password', 'verified_at', 'photo', 'created_at'])
             ->map(fn (Driver $driver) => [
                 'id' => $driver->id,
                 'username' => $driver->username,
                 'fullname' => $driver->fullname,
+                'position' => $driver->position,
                 // Plain text, ditampilkan di form edit agar admin bisa melihat/memberi tahu driver
                 'password' => $driver->password,
                 'verified_at' => $driver->verified_at?->toIso8601String(),
@@ -40,7 +41,7 @@ class DriverController extends Controller
 
     public function store(DriverRequest $request): RedirectResponse
     {
-        $data = $request->safe()->only(['username', 'fullname', 'password']);
+        $data = $request->safe()->only(['username', 'fullname', 'position', 'password']);
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store(self::PHOTO_DIR, 'public');
@@ -55,7 +56,7 @@ class DriverController extends Controller
     {
         $oldPhoto = $driver->photo;
 
-        $driver->fill($request->safe()->only(['username', 'fullname']));
+        $driver->fill($request->safe()->only(['username', 'fullname', 'position']));
 
         // Password hanya diganti jika diisi; disimpan apa adanya (plain text)
         if ($request->filled('password')) {

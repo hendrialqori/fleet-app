@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormErrors } from '@/hooks/use-form-errors';
 import { getInitials } from '@/lib/format';
-import type { Driver } from '@/types/driver';
+import { DRIVER_POSITIONS, type Driver, type DriverPosition } from '@/types/driver';
 import type { SubmitHelpers } from '@/types/rbac';
 import { createDriverSchema, updateDriverSchema, type DriverFormField, type DriverFormValues } from '../schema/driver';
 
@@ -24,6 +25,7 @@ type DriverFormDialogProps = {
 type DriverFields = {
     username: string;
     fullname: string;
+    position: DriverPosition;
     password: string;
     photo: File | null;
     removePhoto: boolean;
@@ -35,6 +37,7 @@ export function DriverFormDialog({ driver, open, onOpenChange, onSubmit }: Drive
     const [values, setValues] = useState<DriverFields>({
         username: driver?.username ?? '',
         fullname: driver?.fullname ?? '',
+        position: driver?.position ?? 'driver',
         // Password disimpan plain text, jadi saat edit langsung terisi password saat ini
         password: driver?.password ?? '',
         photo: null,
@@ -106,6 +109,22 @@ export function DriverFormDialog({ driver, open, onOpenChange, onSubmit }: Drive
                             />
                             <FieldDescription>Dipakai untuk login di aplikasi pengemudi</FieldDescription>
                             {form.errors.username && <FieldError>{form.errors.username}</FieldError>}
+                        </Field>
+                        <Field data-invalid={!!form.errors.position}>
+                            <FieldLabel htmlFor="driver-position">Jabatan</FieldLabel>
+                            <Select value={values.position} onValueChange={(value) => change('position', value as DriverPosition)}>
+                                <SelectTrigger id="driver-position" className="w-full" aria-invalid={!!form.errors.position}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DRIVER_POSITIONS.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {form.errors.position && <FieldError>{form.errors.position}</FieldError>}
                         </Field>
                         <Field data-invalid={!!form.errors.password}>
                             <FieldLabel htmlFor="driver-password">Password</FieldLabel>

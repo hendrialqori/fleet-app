@@ -38,6 +38,8 @@ class DriverRequest extends FormRequest
                 Rule::unique(Driver::class)->ignore($driver?->id),
             ],
             'fullname' => ['required', 'string', 'max:255'],
+            // Boleh tidak dikirim: driver baru memakai default kolom ("driver"), saat edit tidak diubah
+            'position' => ['sometimes', 'required', Rule::in(array_keys(Driver::POSITIONS))],
             'password' => [$driver ? 'nullable' : 'required', 'string', 'min:8'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_PHOTO_KB],
             'remove_photo' => ['boolean'],
@@ -56,6 +58,8 @@ class DriverRequest extends FormRequest
             'username.unique' => 'Username sudah dipakai driver lain.',
             'fullname.required' => 'Nama lengkap wajib diisi.',
             'fullname.max' => 'Nama lengkap maksimal 255 karakter.',
+            'position.required' => 'Jabatan wajib dipilih.',
+            'position.in' => 'Jabatan tidak valid.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'photo.image' => 'Foto harus berupa gambar.',

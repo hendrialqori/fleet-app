@@ -78,7 +78,32 @@ test('creating a driver validates the input', function (array $input, string $fi
     'short password' => [['password' => 'pendek'], 'password'],
     'photo is not an image' => [fn () => ['photo' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')], 'photo'],
     'photo too large' => [fn () => ['photo' => fakePhoto('besar.jpg', 3000)], 'photo'],
+    'unknown position' => [['position' => 'manager'], 'position'],
+    'empty position' => [['position' => ''], 'position'],
 ]);
+
+test('a new driver is a regular driver unless a position is chosen', function () {
+    $this->post('/drivers', ['username' => 'angga', 'fullname' => 'ANGGA', 'password' => 'rahasia123'])
+        ->assertSessionHasNoErrors();
+    $this->post('/drivers', ['username' => 'susilo', 'fullname' => 'SUSILO', 'position' => 'supervisor-driver', 'password' => 'rahasia123'])
+        ->assertSessionHasNoErrors();
+
+    expect(Driver::firstWhere('username', 'angga')->position)->toBe('driver')
+        ->and(Driver::firstWhere('username', 'susilo')->position)->toBe('supervisor-driver');
+
+    $this->get('/drivers')->assertInertia(fn (Assert $page) => $page
+        ->where('drivers.0.position', 'driver')
+        ->where('drivers.1.position', 'supervisor-driver'));
+});
+
+test('updating a driver can change their position', function () {
+    $driver = Driver::factory()->create(['username' => 'angga']);
+
+    $this->put("/drivers/{$driver->id}", ['username' => 'angga', 'fullname' => 'ANGGA', 'position' => 'supervisor-driver'])
+        ->assertSessionHasNoErrors();
+
+    expect($driver->refresh()->position)->toBe('supervisor-driver');
+});
 
 test('updating a driver without a password keeps the old password and photo', function () {
     $driver = Driver::factory()->create(['username' => 'angga', 'password' => 'lama12345', 'photo' => 'drivers/lama.jpg']);
