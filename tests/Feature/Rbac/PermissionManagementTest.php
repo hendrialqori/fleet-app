@@ -28,8 +28,9 @@ test('permission page shows roles, permissions and role permissions', function (
             ->component('permissions', false) // halaman berada di pages/permissions/index.tsx
             // Termasuk role super admin milik user yang login
             ->has('roles', 2)
-            // 2 di atas + 11 dari migration (resource locations & permissions, finding-reports:export, users:logs, drivers:logs)
-            ->has('permissions', 13)
+            // 2 di atas + 14 dari migration (resource locations & permissions, finding-reports:export, users:logs, drivers:logs,
+            // service-requests:read, approve & delete)
+            ->has('permissions', 16)
             ->has('rolePermissions', 1)
             ->where('rolePermissions.0.permission_id', $permissions['read']->id));
 });

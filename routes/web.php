@@ -14,6 +14,7 @@ use App\Http\Controllers\Rbac\RoleController;
 use App\Http\Controllers\Rbac\RolePermissionController;
 use App\Http\Controllers\Rbac\UserController;
 use App\Http\Controllers\Rbac\UserVerificationController;
+use App\Http\Controllers\ServiceRequest\ServiceRequestController;
 use App\Http\Controllers\Vehicle\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,17 @@ Route::middleware('auth')->group(function () {
 
     // Log aktivitas pengemudi: daftar (filter & pagination di server), tambah & ubah foto (pengemudi kendala upload di PWA), hapus
     $crud('driver-logs', DriverLogController::class, 'driver-logs');
+
+    // Pengajuan service kendaraan: dibuat driver dari PWA; di sini daftar, approve & hapus
+    Route::get('service-requests', [ServiceRequestController::class, 'index'])
+        ->middleware('permission:service-requests:read')
+        ->name('service-requests.index');
+    Route::post('service-requests/{serviceRequest}/approval', [ServiceRequestController::class, 'approve'])
+        ->middleware('permission:service-requests:approve')
+        ->name('service-requests.approve');
+    Route::delete('service-requests/{serviceRequest}', [ServiceRequestController::class, 'destroy'])
+        ->middleware('permission:service-requests:delete')
+        ->name('service-requests.destroy');
 
     // Laporan temuan admin fleet: hanya tambah & hapus file PDF (tidak ada edit)
     $crud('finding-reports', FindingReportController::class, 'finding-reports');

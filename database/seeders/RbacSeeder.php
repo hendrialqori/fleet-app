@@ -21,6 +21,8 @@ class RbacSeeder extends Seeder
         'finding-reports' => ['create', 'read', 'update', 'delete', 'export'],
         'locations' => ['create', 'read', 'update', 'delete'],
         'permissions' => ['create', 'read', 'update', 'delete'],
+        // approve = meng-approve pengajuan service dari admin app
+        'service-requests' => ['read', 'approve', 'delete'],
         'users' => ['create', 'read', 'update', 'delete', 'logs'],
         'vehicles' => ['create', 'read', 'update', 'delete'],
     ];
