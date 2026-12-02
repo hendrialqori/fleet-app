@@ -49,6 +49,13 @@ class ServiceRequest extends Model
     public const MAX_ADDITIONAL_ITEMS = 20;
 
     /**
+     * Asal approval (kolom approver_role): supervisor driver dari PWA, atau user dari admin app.
+     */
+    public const APPROVER_SUPERVISOR = 'supervisor';
+
+    public const APPROVER_ADMIN = 'admin';
+
+    /**
      * Kolom persetujuan & penyelesaian sengaja tidak ada di sini; hanya diubah lewat approve() dan complete().
      *
      * @var list<string>
@@ -191,7 +198,8 @@ class ServiceRequest extends Model
 
     /**
      * Alasan driver tidak boleh melakukan aksi ini, atau null jika boleh.
-     * Dipakai Form Request (403 dengan pesan) dan flag "can" di respons API.
+     * Dipakai Form Request (403 dengan pesan). PWA menyembunyikan tombol dengan aturan yang sama,
+     * dari driver.permissions (/me) + status & pemilik pengajuan; lihat docs/api/driver-service-requests.md.
      *
      * @param  'update'|'delete'|'approve'|'update_items'|'complete'  $action
      */
@@ -230,6 +238,7 @@ class ServiceRequest extends Model
             'approved_by_user_id' => $approver instanceof User ? $approver->id : null,
             'approved_by_driver_id' => $approver instanceof Driver ? $approver->id : null,
             'approver_name' => $approver instanceof Driver ? $approver->fullname : $approver->name,
+            'approver_role' => $approver instanceof Driver ? self::APPROVER_SUPERVISOR : self::APPROVER_ADMIN,
         ])->save();
 
         ActivityLogger::log('approve', $this->activityModule(), 'meng-approve pengajuan service '.$this->activityIdentity(), $approver);

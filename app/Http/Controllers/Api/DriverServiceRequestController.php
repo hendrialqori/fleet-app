@@ -11,8 +11,12 @@ use App\Http\Requests\ServiceRequest\ServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\UpdateServiceRequestItemsRequest;
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Notifications\ServiceRequestApproved;
+use App\Notifications\ServiceRequestCreated;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Pengajuan service kendaraan untuk aplikasi PWA driver: daftar, detail, ajukan, ubah/hapus
@@ -58,7 +62,7 @@ class DriverServiceRequestController extends Controller
         $page = $query->paginate(self::PER_PAGE)->withQueryString();
 
         return response()->json([
-            'data' => $page->getCollection()->map(fn (ServiceRequest $item) => $this->serviceRequestData($item, $driver))->all(),
+            'data' => $page->getCollection()->map(fn (ServiceRequest $item) => $this->serviceRequestData($item))->all(),
             'current_page' => $page->currentPage(),
             'last_page' => $page->lastPage(),
             'per_page' => $page->perPage(),
@@ -76,7 +80,7 @@ class DriverServiceRequestController extends Controller
 
         $item = ServiceRequest::query()->with(self::RELATIONS)->visibleTo($driver)->findOrFail($serviceRequest);
 
-        return response()->json(['service_request' => $this->serviceRequestData($item, $driver)]);
+        return response()->json(['service_request' => $this->serviceRequestData($item)]);
     }
 
     public function store(ServiceRequestRequest $request): JsonResponse
@@ -86,17 +90,17 @@ class DriverServiceRequestController extends Controller
 
         $item = ServiceRequest::create([...$request->serviceRequestData(), 'driver_id' => $driver->id]);
 
-        return response()->json(['service_request' => $this->serviceRequestData($item->load(self::RELATIONS), $driver)], 201);
+        // Beri tahu admin (lonceng + notifikasi browser, lewat queue) bahwa ada pengajuan yang menunggu approve
+        Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestCreated($item));
+
+        return response()->json(['service_request' => $this->serviceRequestData($item->load(self::RELATIONS))], 201);
     }
 
     public function update(ServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
     {
-        /** @var Driver $driver */
-        $driver = $request->user('driver');
-
         $serviceRequest->update($request->serviceRequestData());
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS), $driver)]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
     }
 
     public function destroy(DeleteServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
@@ -110,7 +114,9 @@ class DriverServiceRequestController extends Controller
     {
         $serviceRequest->approve($request->driver());
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS), $request->driver())]);
+        Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestApproved($serviceRequest));
+
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
     }
 
     /**
@@ -120,7 +126,7 @@ class DriverServiceRequestController extends Controller
     {
         $serviceRequest->update(['additional_items' => $request->items()]);
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS), $request->driver())]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
     }
 
     /**
@@ -130,13 +136,13 @@ class DriverServiceRequestController extends Controller
     {
         $serviceRequest->complete($request->returnedAt());
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS), $request->driver())]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function serviceRequestData(ServiceRequest $item, Driver $driver): array
+    private function serviceRequestData(ServiceRequest $item): array
     {
         return [
             'id' => $item->id,
@@ -161,17 +167,11 @@ class DriverServiceRequestController extends Controller
             'additional_items' => $item->additional_items ?? [],
             'approved_at' => $item->approved_at?->toIso8601String(),
             'approver_name' => $item->approver_name,
+            // Asal approval: "supervisor" (driver di PWA) atau "admin" (user di admin app); null jika belum
+            'approver_role' => $item->approver_role,
             'completed_at' => $item->completed_at?->toIso8601String(),
             'created_at' => $item->created_at->toIso8601String(),
             'updated_at' => $item->updated_at->toIso8601String(),
-            // Tombol yang boleh ditampilkan untuk driver yang login
-            'can' => [
-                'update' => $item->denialFor('update', $driver) === null,
-                'delete' => $item->denialFor('delete', $driver) === null,
-                'approve' => $item->denialFor('approve', $driver) === null,
-                'update_items' => $item->denialFor('update_items', $driver) === null,
-                'complete' => $item->denialFor('complete', $driver) === null,
-            ],
         ];
     }
 }

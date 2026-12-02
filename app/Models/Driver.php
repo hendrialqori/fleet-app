@@ -30,6 +30,20 @@ class Driver extends Authenticatable
     public const DEFAULT_POSITION = 'driver';
 
     /**
+     * Permission driver di PWA ("{resource}:{action}", dikirim di respons login & /me).
+     * Semua driver bisa mengajukan service; supervisor driver juga bisa meng-approve pengajuan driver lain.
+     * Aturan per pengajuan (pemilik, status) tetap dicek server di ServiceRequest::denialFor().
+     *
+     * @var list<string>
+     */
+    public const PERMISSIONS = ['service-requests:create'];
+
+    /**
+     * @var list<string>
+     */
+    public const SUPERVISOR_PERMISSIONS = ['service-requests:approve'];
+
+    /**
      * verified_at sengaja tidak ada di sini; hanya diubah lewat aksi verifikasi admin (forceFill).
      *
      * @var list<string>
@@ -62,6 +76,16 @@ class Driver extends Authenticatable
     public function isSupervisor(): bool
     {
         return $this->position === 'supervisor-driver';
+    }
+
+    /**
+     * Permission driver ini untuk PWA, contoh ["service-requests:create", "service-requests:approve"].
+     *
+     * @return list<string>
+     */
+    public function permissionKeys(): array
+    {
+        return $this->isSupervisor() ? [...self::PERMISSIONS, ...self::SUPERVISOR_PERMISSIONS] : self::PERMISSIONS;
     }
 
     public function activityModule(): string

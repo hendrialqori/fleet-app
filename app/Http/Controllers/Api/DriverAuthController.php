@@ -54,6 +54,8 @@ class DriverAuthController extends Controller
             'fullname' => $driver->fullname,
             'position' => $driver->position,
             'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
+            // Untuk menampilkan/menyembunyikan aksi di PWA, contoh "service-requests:approve" (Driver::permissionKeys())
+            'permissions' => $driver->permissionKeys(),
         ];
     }
 }

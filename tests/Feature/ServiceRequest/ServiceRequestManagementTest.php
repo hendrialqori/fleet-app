@@ -88,6 +88,7 @@ test('an admin can approve a pending request', function () {
         ->and($request->approved_by_user_id)->toBe($this->admin->id)
         ->and($request->approved_by_driver_id)->toBeNull()
         ->and($request->approver_name)->toBe($this->admin->name)
+        ->and($request->approver_role)->toBe('admin')
         ->and(ActivityLog::where('action', 'approve')->sole()->description)->toContain('meng-approve pengajuan service kendaraan KB 8082 CG');
 });
 

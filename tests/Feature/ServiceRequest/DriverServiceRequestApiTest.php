@@ -65,9 +65,8 @@ test('a driver can submit a service request', function () {
             ['value' => 'perbaikan-kaki-kaki', 'label' => 'Perbaikan Kaki-kaki'],
         ])
         ->assertJsonPath('service_request.additional_items', [])
-        ->assertJsonPath('service_request.can', [
-            'update' => true, 'delete' => true, 'approve' => false, 'update_items' => false, 'complete' => false,
-        ]);
+        // Hak akses ada di /me (driver.permissions), tidak di respons pengajuan
+        ->assertJsonMissingPath('service_request.can');
 
     $request = ServiceRequest::sole();
     expect($request->driver_id)->toBe($this->driver->id)
@@ -126,8 +125,7 @@ test('a supervisor sees pending requests of other drivers in the approval list',
     $this->getJson('/api/driver/service-requests?scope=approval')
         ->assertOk()
         ->assertJsonPath('total', 1)
-        ->assertJsonPath('data.0.id', $pending->id)
-        ->assertJsonPath('data.0.can.approve', true);
+        ->assertJsonPath('data.0.id', $pending->id);
 });
 
 test('a regular driver cannot open the approval list', function () {
@@ -193,12 +191,24 @@ test('a supervisor can approve a pending request of another driver', function ()
         ->assertOk()
         ->assertJsonPath('service_request.status', 'approved')
         ->assertJsonPath('service_request.approver_name', 'HENDRA')
+        ->assertJsonPath('service_request.approver_role', 'supervisor')
         ->assertJsonPath('service_request.approved_at', fn (string $value) => str_starts_with($value, '2026-12-01T09:12'));
 
     $request->refresh();
     expect($request->approved_by_driver_id)->toBe($this->supervisor->id)
         ->and($request->approved_by_user_id)->toBeNull()
         ->and(ActivityLog::where('action', 'approve')->sole()->description)->toContain('HENDRA meng-approve pengajuan service');
+});
+
+test('the approver name and role stay on the request after the approver account is deleted', function () {
+    $request = ServiceRequest::factory()->for($this->driver)->approved($this->supervisor)->create();
+
+    $this->supervisor->delete();
+
+    $this->getJson("/api/driver/service-requests/{$request->id}")
+        ->assertOk()
+        ->assertJsonPath('service_request.approver_name', 'HENDRA')
+        ->assertJsonPath('service_request.approver_role', 'supervisor');
 });
 
 test('approving is refused for regular drivers, own requests, and approved requests', function () {
@@ -259,8 +269,7 @@ test('the owner can complete an approved request with a return time on a later d
     $this->postJson("/api/driver/service-requests/{$request->id}/completion", ['returned_at' => '2026-12-02 14:15'])
         ->assertOk()
         ->assertJsonPath('service_request.status', 'completed')
-        ->assertJsonPath('service_request.returned_at', fn (string $value) => str_starts_with($value, '2026-12-02T14:15'))
-        ->assertJsonPath('service_request.can.update_items', false);
+        ->assertJsonPath('service_request.returned_at', fn (string $value) => str_starts_with($value, '2026-12-02T14:15'));
 
     expect(ActivityLog::where('action', 'complete')->sole()->description)->toContain('AMIRUDIN menyelesaikan pengajuan service');
 });

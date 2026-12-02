@@ -42,6 +42,7 @@ class ServiceRequestFactory extends Factory
                 'approved_at' => now(),
                 'approved_by_driver_id' => $approver->id,
                 'approver_name' => $approver->fullname,
+                'approver_role' => ServiceRequest::APPROVER_SUPERVISOR,
             ];
         });
     }
