@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\ActivityLogger;
+use App\Support\ServiceRequestPdf;
 use App\Traits\LogsActivity;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -198,7 +199,7 @@ class ServiceRequest extends Model
      * Dipakai Form Request (403 dengan pesan). PWA menyembunyikan tombol dengan aturan yang sama,
      * dari driver.permissions (/me) + status & pemilik pengajuan; lihat docs/api/driver-service-requests.md.
      *
-     * @param  'update'|'delete'|'approve'|'complete'  $action
+     * @param  'update'|'delete'|'approve'|'complete'|'download'  $action
      */
     public function denialFor(string $action, Driver $driver): ?string
     {
@@ -214,6 +215,12 @@ class ServiceRequest extends Model
                 ! $driver->isSupervisor() => 'Hanya supervisor driver yang bisa meng-approve pengajuan.',
                 $isOwner => 'Pengajuan sendiri tidak bisa di-approve sendiri.',
                 ! $this->isPending() => 'Pengajuan ini sudah di-approve.',
+                default => null,
+            },
+            // Unduh PDF formulir: yang boleh melihat pengajuan (pengaju atau supervisor), setelah selesai
+            'download' => match (true) {
+                ! $isOwner && ! $driver->isSupervisor() => 'Hanya pengaju atau supervisor driver yang bisa mengunduh pengajuan ini.',
+                ! $this->isCompleted() => ServiceRequestPdf::NOT_COMPLETED_MESSAGE,
                 default => null,
             },
             'complete' => match (true) {

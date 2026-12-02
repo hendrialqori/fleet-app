@@ -34,6 +34,7 @@ Route::prefix('driver')->name('api.driver.')->group(function () {
                 Route::delete('{serviceRequest}', 'destroy')->name('destroy');
                 Route::post('{serviceRequest}/approval', 'approve')->name('approve');
                 Route::post('{serviceRequest}/completion', 'complete')->name('complete');
+                Route::get('{serviceRequest}/pdf', 'pdf')->name('pdf');
             });
     });
 });

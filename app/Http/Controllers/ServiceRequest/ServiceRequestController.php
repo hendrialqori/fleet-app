@@ -8,8 +8,10 @@ use App\Http\Requests\ServiceRequest\AdminServiceRequestIndexRequest;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Pagination;
+use App\Support\ServiceRequestPdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -80,6 +82,16 @@ class ServiceRequestController extends Controller
         $serviceRequest->approve($user);
 
         return back();
+    }
+
+    /**
+     * Unduh PDF formulir pengajuan yang sudah selesai.
+     */
+    public function pdf(ServiceRequest $serviceRequest): HttpResponse
+    {
+        abort_unless($serviceRequest->isCompleted(), 403, ServiceRequestPdf::NOT_COMPLETED_MESSAGE);
+
+        return ServiceRequestPdf::make($serviceRequest)->download(ServiceRequestPdf::fileName($serviceRequest));
     }
 
     /**

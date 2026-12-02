@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest\ApproveServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\CompleteServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\DeleteServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\DownloadServiceRequestPdfRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestIndexRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestRequest;
 use App\Models\Driver;
@@ -13,8 +14,10 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Notifications\ServiceRequestApproved;
 use App\Notifications\ServiceRequestCreated;
+use App\Support\ServiceRequestPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -116,6 +119,14 @@ class DriverServiceRequestController extends Controller
         Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestApproved($serviceRequest));
 
         return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
+    }
+
+    /**
+     * Unduh PDF formulir pengajuan yang sudah selesai (application/pdf, attachment).
+     */
+    public function pdf(DownloadServiceRequestPdfRequest $request, ServiceRequest $serviceRequest): Response
+    {
+        return ServiceRequestPdf::make($serviceRequest)->download(ServiceRequestPdf::fileName($serviceRequest));
     }
 
     /**

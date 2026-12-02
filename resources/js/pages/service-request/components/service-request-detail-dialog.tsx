@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, FileDown } from 'lucide-react';
 
 import { Guard } from '@/components/guard';
 import { StatusBadge } from '@/components/status-badge';
@@ -96,6 +96,18 @@ export function ServiceRequestDetailDialog({ request, open, onOpenChange, onAppr
                             </Button>
                         </DialogFooter>
                     </Guard>
+                )}
+
+                {request.status === 'completed' && (
+                    <DialogFooter>
+                        {/* Unduhan biasa (Content-Disposition: attachment), halaman tidak berpindah */}
+                        <Button asChild variant="outline">
+                            <a href={route('service-requests.pdf', request.id)} download>
+                                <FileDown />
+                                Unduh PDF
+                            </a>
+                        </Button>
+                    </DialogFooter>
                 )}
             </DialogContent>
         </Dialog>

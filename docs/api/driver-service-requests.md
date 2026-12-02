@@ -13,7 +13,7 @@ pending (Belum di-approve) ──approve──▶ approved (Disetujui) ──com
 |---|---|---|
 | `pending` | ubah, hapus | approve |
 | `approved` | isi jam pulang & selesaikan | - |
-| `completed` | - | - |
+| `completed` | unduh PDF | unduh PDF |
 
 Tidak ada penolakan dan tidak ada item tambahan setelah service: pekerjaan tambahan diajukan sebagai pengajuan baru. Supervisor tidak bisa meng-approve pengajuannya sendiri. Pengajuan juga bisa di-approve admin dari admin app.
 
@@ -34,6 +34,7 @@ PWA menentukan tombol dari permission + status + pemilik pengajuan (`service_req
 | Ubah, Hapus | pemilik dan `status === "pending"` |
 | Approve, daftar approval | punya `service-requests:approve`, bukan pemilik, dan `status === "pending"` |
 | Isi jam pulang & selesaikan | pemilik dan `status === "approved"` |
+| Unduh PDF | (pemilik atau punya `service-requests:approve`) dan `status === "completed"` |
 
 Server tetap memeriksa aturan yang sama; aksi yang tidak boleh dibalas `403` dengan pesan alasannya.
 
@@ -51,6 +52,7 @@ Server tetap memeriksa aturan yang sama; aksi yang tidak boleh dibalas `403` den
 | Hapus pengajuan | `DELETE /service-requests/{id}` |
 | Approve pengajuan | `POST /service-requests/{id}/approval` |
 | Isi jam pulang & selesaikan | `POST /service-requests/{id}/completion` |
+| Unduh PDF formulir (selesai) | `GET /service-requests/{id}/pdf` |
 
 ### `GET /service-types`
 
@@ -133,6 +135,20 @@ Tanpa body. Respons `{ "service_request": { ... } }` dengan `status: "approved"`
 ```
 
 Format `YYYY-MM-DD HH:MM` (tanggal + jam, karena kendaraan bisa menginap di bengkel). Tidak boleh sebelum jam pergi (atau tanggal service jika jam pergi kosong) dan tidak boleh di masa depan.
+
+### `GET /service-requests/{id}/pdf`
+
+PDF "Formulir Pengajuan Service Kendaraan" untuk pengajuan yang sudah selesai (`status === "completed"`): data kendaraan, keluhan, jenis service, pengaju, dan persetujuan digital, dengan cap DISETUJUI.
+
+- Respons `200` dengan `Content-Type: application/pdf` dan `Content-Disposition: attachment; filename="pengajuan-service-kb-8082-cg-2026-11-24.pdf"`.
+- Boleh untuk pengaju dan supervisor driver. Driver lain, atau pengajuan yang belum selesai, dibalas `403` JSON, contoh `{ "message": "PDF hanya tersedia untuk pengajuan yang sudah selesai." }`.
+- Karena butuh header `Authorization`, unduh dengan `fetch` (bukan link biasa), lalu simpan/tampilkan `blob`-nya:
+
+```js
+const res = await fetch(`/api/driver/service-requests/${id}/pdf`, { headers: { Authorization: `Bearer ${token}` } });
+if (!res.ok) throw new Error((await res.json()).message);
+const blob = await res.blob(); // application/pdf
+```
 
 ## Objek pengajuan
 

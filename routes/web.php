@@ -71,6 +71,10 @@ Route::middleware('auth')->group(function () {
     Route::post('service-requests/{serviceRequest}/approval', [ServiceRequestController::class, 'approve'])
         ->middleware('permission:service-requests:approve')
         ->name('service-requests.approve');
+    // PDF formulir pengajuan yang sudah selesai; siapa pun yang bisa melihat daftar boleh mengunduh
+    Route::get('service-requests/{serviceRequest}/pdf', [ServiceRequestController::class, 'pdf'])
+        ->middleware('permission:service-requests:read')
+        ->name('service-requests.pdf');
     Route::delete('service-requests/{serviceRequest}', [ServiceRequestController::class, 'destroy'])
         ->middleware('permission:service-requests:delete')
         ->name('service-requests.destroy');

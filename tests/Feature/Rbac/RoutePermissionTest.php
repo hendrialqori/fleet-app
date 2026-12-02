@@ -29,6 +29,7 @@ dataset('protected routes', [
     'finding report delete' => ['delete', fn () => '/finding-reports/'.FindingReport::factory()->create()->id, 'finding-reports:delete'],
     'service request list' => ['get', fn () => '/service-requests', 'service-requests:read'],
     'service request approve' => ['post', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id.'/approval', 'service-requests:approve'],
+    'service request pdf' => ['get', fn () => '/service-requests/'.ServiceRequest::factory()->completed()->create()->id.'/pdf', 'service-requests:read'],
     'service request delete' => ['delete', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id, 'service-requests:delete'],
     'vehicle list' => ['get', fn () => '/vehicles', 'vehicles:read'],
     'vehicle create' => ['post', fn () => '/vehicles', 'vehicles:create'],

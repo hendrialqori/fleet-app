@@ -1,4 +1,4 @@
-import { Check, Eye } from 'lucide-react';
+import { Check, Eye, FileDown } from 'lucide-react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
@@ -20,6 +20,11 @@ const COLUMNS = [
     { label: 'Diajukan' },
     { label: 'Aksi', className: 'text-right' },
 ];
+
+// Server membalas Content-Disposition: attachment, jadi browser mengunduh tanpa berpindah halaman
+const downloadPdf = (request: ServiceRequest) => {
+    window.location.href = route('service-requests.pdf', request.id);
+};
 
 type ServiceRequestTableProps = {
     requests: ServiceRequest[];
@@ -79,6 +84,10 @@ export function ServiceRequestTable({ requests, onDetail, onApprove, onDelete }:
                                                   onSelect: guard('service-requests:approve', () => onApprove(request)),
                                               },
                                           ]
+                                        : []),
+                                    // PDF formulir hanya untuk pengajuan yang sudah selesai
+                                    ...(request.status === 'completed'
+                                        ? [{ label: 'Unduh PDF', icon: <FileDown />, onSelect: () => downloadPdf(request) }]
                                         : []),
                                 ]}
                                 onDelete={guard('service-requests:delete', () => onDelete(request))}
