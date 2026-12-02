@@ -1,99 +1,54 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
-import { Link, usePage } from "@inertiajs/react"
-import { ChevronRightIcon } from "lucide-react"
+import { Link, usePage } from '@inertiajs/react';
+import type { LucideIcon } from 'lucide-react';
 
-export function NavMain({
-  items,
-}: {
-  items: {
-    title: string
-    url: string
-    icon?: React.ReactNode
-    isActive?: boolean
-    items?: {
-      title: string
-      url: string
-    }[]
-  }[]
-}) {
-  const { url } = usePage()
-  const isCurrent = (href: string) => href !== "#" && url.split("?")[0] === href
-  // Menu aktif cukup ditandai ikonnya (warna utama); grup yang berisi halaman aktif ikut ditandai
-  const activeClass = "data-[active=true]:[&>svg]:text-primary"
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 
-  return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Menu</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) =>
-          // Menu tanpa submenu langsung menjadi link ke halamannya (tanpa dropdown)
-          !item.items?.length ? (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild tooltip={item.title} isActive={isCurrent(item.url)} className={activeClass}>
-                <Link href={item.url} prefetch>
-                  {item.icon}
-                  <span>{item.title}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ) : (
-          <Collapsible
-            key={item.title}
-            asChild
-            defaultOpen={item.isActive || item.items?.some((subItem) => isCurrent(subItem.url))}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              <CollapsibleTrigger asChild>
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  // Ikon grup berwarna jika salah satu submenunya sedang dibuka
-                  className={item.items?.some((subItem) => isCurrent(subItem.url)) ? "[&>svg:first-child]:text-primary" : undefined}
-                >
-                  {item.icon}
-                  <span>{item.title}</span>
-                  <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  {item.items?.map((subItem) => (
-                    <SidebarMenuSubItem key={subItem.title}>
-                      <SidebarMenuSubButton asChild isActive={isCurrent(subItem.url)} className={activeClass}>
-                        {/* Url placeholder "#" tidak perlu request Inertia */}
-                        {subItem.url === "#" ? (
-                          <a href="#">
-                            <span>{subItem.title}</span>
-                          </a>
-                        ) : (
-                          <Link href={subItem.url} prefetch>
-                            <span>{subItem.title}</span>
-                          </Link>
+export type NavItem = {
+    title: string;
+    url: string;
+    icon: LucideIcon;
+    // Label kecil di kanan menu, contoh "Baru"
+    badge?: string;
+};
+
+export type NavSection = {
+    // null = tanpa judul seksi (menu paling atas, mis. Beranda)
+    title: string | null;
+    items: NavItem[];
+};
+
+/**
+ * Satu seksi menu sidebar: judul kecil lalu daftar menu satu tingkat (tanpa dropdown).
+ * Menu aktif diberi latar dan ikon berwarna utama.
+ */
+export function NavMain({ section }: { section: NavSection }) {
+    const path = usePage().url.split('?')[0];
+
+    return (
+        <SidebarGroup className="py-1">
+            {section.title && <SidebarGroupLabel>{section.title}</SidebarGroupLabel>}
+            <SidebarMenu>
+                {section.items.map((item) => (
+                    <SidebarMenuItem key={item.url}>
+                        <SidebarMenuButton
+                            asChild
+                            tooltip={item.title}
+                            isActive={path === item.url}
+                            className="[&>svg]:text-sidebar-foreground/60 data-[active=true]:[&>svg]:text-primary"
+                        >
+                            <Link href={item.url} prefetch>
+                                <item.icon strokeWidth={1.5} />
+                                <span>{item.title}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                        {item.badge && (
+                            <SidebarMenuBadge className="text-sidebar-foreground/70 rounded-full border border-dashed px-1.5 text-[10px] font-medium">
+                                {item.badge}
+                            </SidebarMenuBadge>
                         )}
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  ))}
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
-          )
-        )}
-      </SidebarMenu>
-    </SidebarGroup>
-  )
+                    </SidebarMenuItem>
+                ))}
+            </SidebarMenu>
+        </SidebarGroup>
+    );
 }
