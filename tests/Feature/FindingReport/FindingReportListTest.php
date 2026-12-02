@@ -18,27 +18,22 @@ function findingReportCreatedAt(string $createdAt): FindingReport
     return $report;
 }
 
-test('the report list shows the current month by default', function () {
+test('the report list shows every date by default', function () {
     findingReportCreatedAt('2026-12-01 08:00:00');
-    findingReportCreatedAt('2026-11-30 08:00:00');
+    findingReportCreatedAt('2026-10-05 08:00:00');
 
     $this->get('/finding-reports')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('reports.data', 1)
-            ->where('filters', ['from' => '2026-12-01', 'to' => '2026-12-31'])
+            ->has('reports.data', 2)
+            ->where('filters', ['from' => null, 'to' => null])
             ->where('has_reports', true));
 });
 
-test('reports can be listed for every date or for a chosen range', function () {
+test('reports can be filtered by a chosen date range', function () {
     findingReportCreatedAt('2026-12-01 08:00:00');
     findingReportCreatedAt('2026-11-20 08:00:00');
     findingReportCreatedAt('2026-10-05 08:00:00');
-
-    $this->get('/finding-reports?range=all')
-        ->assertInertia(fn (Assert $page) => $page
-            ->has('reports.data', 3)
-            ->where('filters', ['from' => null, 'to' => null]));
 
     $this->get('/finding-reports?from=2026-11-01&to=2026-11-30')
         ->assertInertia(fn (Assert $page) => $page
@@ -49,7 +44,7 @@ test('reports can be listed for every date or for a chosen range', function () {
 test('an empty range still tells the page that reports exist', function () {
     findingReportCreatedAt('2026-10-05 08:00:00');
 
-    $this->get('/finding-reports')
+    $this->get('/finding-reports?from=2026-12-01&to=2026-12-31')
         ->assertInertia(fn (Assert $page) => $page
             ->has('reports.data', 0)
             ->where('has_reports', true));
@@ -69,7 +64,7 @@ test('reports are paginated on the server', function () {
 test('deleting a report returns to the range that was open', function () {
     $report = findingReportCreatedAt('2026-11-20 08:00:00');
 
-    $this->from('/finding-reports?range=all')
+    $this->from('/finding-reports?from=2026-11-01&to=2026-11-30')
         ->delete("/finding-reports/{$report->id}")
-        ->assertRedirect('/finding-reports?range=all');
+        ->assertRedirect('/finding-reports?from=2026-11-01&to=2026-11-30');
 });

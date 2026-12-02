@@ -2,10 +2,10 @@ import { parseISO } from 'date-fns';
 
 import type { DateRange } from '@/components/date-range-picker';
 import { useListVisit } from '@/hooks/use-list-visit';
-import { toDateKey, toQuery, type ReportFilters } from '../lib/filters';
+import { DEFAULT_FILTERS, toDateKey, toQuery, type ReportFilters } from '../lib/filters';
 
 /**
- * Filter rentang tanggal (default bulan berjalan) dan halaman daftar laporan temuan. Pemfilteran dan
+ * Filter rentang tanggal (default semua tanggal) dan halaman daftar laporan temuan. Pemfilteran dan
  * pagination dilakukan di server: setiap perubahan mengirim query param lewat router.get, lalu server
  * mengirim `reports` dan `filters` yang baru.
  *
@@ -28,6 +28,6 @@ export function useReportFilters(filters: ReportFilters) {
         setRange: (next: DateRange | undefined) =>
             visit({ from: next?.from ? toDateKey(next.from) : null, to: next?.to ? toDateKey(next.to) : null }),
         setPage: (page: number) => visit(filters, page),
-        showAllDates: () => visit({ from: null, to: null }),
+        showAllDates: () => visit(DEFAULT_FILTERS),
     };
 }

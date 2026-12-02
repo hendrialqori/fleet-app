@@ -24,21 +24,12 @@ class FindingReportIndexRequest extends FormRequest
     }
 
     /**
-     * Rentang tanggal dibuat: tanpa parameter = bulan berjalan, ?range=all = semua tanggal (from null),
-     * ?from=&to= = rentang tertentu.
+     * Rentang tanggal dibuat dari ?from=&to=; tanpa parameter = semua tanggal (from null).
      *
      * @return array{from: string|null, to: string|null}
      */
     public function filters(): array
     {
-        if ($this->query('range') === 'all') {
-            return ['from' => null, 'to' => null];
-        }
-
-        $range = $this->dateRangeParams();
-
-        return $range['from'] !== null
-            ? $range
-            : ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
+        return $this->dateRangeParams();
     }
 }

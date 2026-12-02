@@ -28,8 +28,7 @@ test('report list shows newest reports first with their name, period and file ur
     $older->forceFill(['created_at' => now()->subDay()])->save();
     FindingReport::create(['file_path' => 'finding-reports/form-temuan-monitoring-cartrack-2026-11-20-bbbbbb.pdf']);
 
-    // Semua tanggal, karena kemarin bisa saja sudah bulan lalu (filter default bulan berjalan)
-    $this->get('/finding-reports?range=all')
+    $this->get('/finding-reports')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('finding-reports-fleet', false) // halaman berada di pages/finding-reports-fleet/index.tsx

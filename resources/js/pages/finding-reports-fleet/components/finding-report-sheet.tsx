@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { FileDown, Loader2, Plus, RotateCcw, Save } from "lucide-react";
+import { usePage } from "@inertiajs/react";
+import { CircleAlert, CircleCheck, FileDown, Loader2, Plus, RotateCcw, Save } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +16,9 @@ import {
 } from "@/components/ui/sheet";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Guard } from "@/components/guard";
+import { formatDateTime } from "@/lib/format";
+import type { SharedData } from "@/types";
+import { useReportDraft, type DraftStatus } from "../hooks/use-report-draft";
 import { FindingCard } from "./finding-card";
 import { createFinding, isFindingValid, type Finding } from "./types";
 
@@ -27,6 +32,29 @@ const revokeFinding = (finding: Finding) => {
    finding.cartrack.forEach((image) => URL.revokeObjectURL(image.url));
    if (finding.nota) URL.revokeObjectURL(finding.nota.url);
 };
+
+// Keterangan draft di footer form; draft hanya tersimpan di browser ini
+function DraftStatusText({ status }: { status: DraftStatus }) {
+   if (status.state === "error") {
+      return (
+         <span className="flex items-center gap-1.5 text-sm text-destructive">
+            <CircleAlert className="size-4" />
+            Draft gagal disimpan di browser ini
+         </span>
+      );
+   }
+
+   if (status.state === "none") return null;
+
+   return (
+      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+         {status.state === "saving" ? <Loader2 className="size-4 animate-spin" /> : <CircleCheck className="size-4" />}
+         {status.state === "saving"
+            ? "Menyimpan draft..."
+            : `Draft tersimpan otomatis di browser ini · ${formatDateTime(status.savedAt)}`}
+      </span>
+   );
+}
 
 // Library PDF cukup besar, jadi dimuat hanya saat dibutuhkan
 const loadPdfModule = () => import("./export-finding-report");
@@ -49,6 +77,13 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
    // PDF yang sudah dibuat & dikompres, menunggu konfirmasi sebelum diunggah
    const [prepared, setPrepared] = useState<File | null>(null);
    const [saveError, setSaveError] = useState<string | null>(null);
+   const userId = usePage<SharedData>().props.auth.user?.id ?? 0;
+
+   // Isi form tersimpan otomatis sebagai draft agar bisa ditinggal & dilanjutkan nanti (juga setelah refresh)
+   const draft = useReportDraft(userId, periode, findings, (saved) => {
+      setPeriode(saved.periode);
+      setFindings(saved.findings);
+   });
 
    const isValid = Boolean(periode) && findings.every(isFindingValid);
 
@@ -60,7 +95,9 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
       setFindings((list) => list.filter((item) => item.id !== finding.id));
    };
 
+   // Juga dipanggil setelah laporan berhasil diunggah, jadi draft ikut dihapus
    const reset = () => {
+      draft.discard();
       findings.forEach(revokeFinding);
       setPeriode("");
       setFindings([createFinding()]);
@@ -133,7 +170,8 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
          <SheetTrigger asChild>
             <Button>
                <Plus />
-               Buat Laporan Temuan
+               {draft.hasDraft ? "Lanjutkan Laporan Temuan" : "Buat Laporan Temuan"}
+               {draft.hasDraft && <Badge variant="secondary">Draft</Badge>}
             </Button>
          </SheetTrigger>
          <SheetContent side="bottom" className="h-[95%]! gap-0">
@@ -189,8 +227,10 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
                   </Button>
                   {showErrors && !isValid ? (
                      <p className="text-sm text-destructive">Lengkapi periode, no polisi, waktu, kendala, dan driver di setiap temuan.</p>
+                  ) : saveError ? (
+                     <p role="alert" className="text-sm text-destructive">{saveError}</p>
                   ) : (
-                     saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>
+                     <DraftStatusText status={draft.status} />
                   )}
                </div>
                <div className="flex gap-2">
@@ -211,7 +251,7 @@ export function FindingReportSheet({ vehicles, drivers, onSave }: FindingReportS
                open={confirm === "reset"}
                onOpenChange={(value) => setConfirm(value ? "reset" : null)}
                title="Reset form?"
-               description="Semua temuan dan lampiran yang sudah diisi akan dihapus. Aksi ini tidak dapat diurungkan."
+               description="Semua temuan dan lampiran yang sudah diisi, termasuk draft yang tersimpan, akan dihapus. Aksi ini tidak dapat diurungkan."
                confirmLabel="Reset"
                destructive
                onConfirm={reset}
