@@ -86,12 +86,11 @@ export const AppSidebar = React.memo(function AppSidebar({ ...props }: React.Com
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild tooltip="Fleet App">
                             <Link href="/dashboard">
-                                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/5">
-                                    <img src="/pb1.png" alt="Logo CV. Putra Borneo Satu" className="size-full object-contain" />
-                                </div>
+                                {/* Logo aplikasi sudah berbentuk ikon kotak membulat, jadi tidak perlu bingkai */}
+                                <img src="/fleet.png" alt="Logo Fleet App" className="aspect-square size-8 shrink-0 rounded-lg object-contain" />
                                 <div className="grid flex-1 text-left leading-tight">
-                                    <span className="font-heading truncate text-sm font-semibold">CV. Putra Borneo Satu</span>
-                                    <span className="text-muted-foreground truncate text-xs font-medium">Fleet App</span>
+                                    <span className="font-heading truncate text-sm font-semibold">Fleet App</span>
+                                    <span className="text-muted-foreground truncate text-xs font-medium">Putra Borneo Satu</span>
                                 </div>
                             </Link>
                         </SidebarMenuButton>

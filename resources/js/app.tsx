@@ -10,10 +10,11 @@ declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Fleet App';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    // Judul tab: "<judul halaman> - Fleet App", atau nama aplikasi saja bila halaman tidak memberi judul
+    title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) => resolvePageComponent(`./pages/${name}/index.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
         const root = createRoot(el);
