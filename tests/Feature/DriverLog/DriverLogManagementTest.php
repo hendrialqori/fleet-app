@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\DriverLog;
-use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -163,4 +162,40 @@ test('deleting a log also deletes its photos and returns to the previous page', 
     foreach (array_filter($log->only(DriverLog::PHOTO_COLUMNS)) as $path) {
         Storage::disk('public')->assertMissing($path);
     }
+});
+
+test('a photo downloads as an attachment named after the photo, plate number and log date', function () {
+    $vehicle = Vehicle::factory()->create(['plate_number' => 'KB 8082 CG']);
+    $log = DriverLog::factory()->for($vehicle)->refueled()->create([
+        'odometer_start_photo' => 'driver-logs/2026-12/odo.png',
+        'created_at' => '2026-12-03 07:30:00',
+    ]);
+    Storage::disk('public')->put('driver-logs/2026-12/odo.png', 'foto odometer');
+    Storage::disk('public')->put($log->fuel_receipt_photo, 'foto nota');
+
+    $this->get("/driver-logs/{$log->id}/photos/odometer_start")
+        ->assertOk()
+        ->assertDownload('odometer-awal_KB-8082-CG_2026-12-03.png');
+
+    $this->get("/driver-logs/{$log->id}/photos/fuel_receipt")
+        ->assertOk()
+        ->assertDownload('nota-bbm_KB-8082-CG_2026-12-03.jpg');
+});
+
+test('a photo of a log whose vehicle was deleted downloads without a plate number', function () {
+    $log = DriverLog::factory()->create(['vehicle_id' => null, 'created_at' => '2026-12-03 07:30:00']);
+    Storage::disk('public')->put($log->odometer_end_photo, 'foto');
+
+    $this->get("/driver-logs/{$log->id}/photos/odometer_end")->assertDownload('odometer-akhir_tanpa-plat_2026-12-03.jpg');
+});
+
+test('downloading a photo that was not uploaded, is missing on disk or is unknown returns not found', function () {
+    $log = DriverLog::factory()->create(['odometer_start_photo' => null]);
+
+    // Belum diunggah
+    $this->get("/driver-logs/{$log->id}/photos/odometer_start")->assertNotFound();
+    // Tercatat di database tetapi file-nya tidak ada
+    $this->get("/driver-logs/{$log->id}/photos/odometer_end")->assertNotFound();
+    // Bukan nama foto yang dikenal
+    $this->get("/driver-logs/{$log->id}/photos/password")->assertNotFound();
 });

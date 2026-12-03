@@ -20,6 +20,7 @@ use App\Http\Controllers\ServiceRequest\ServiceRequestController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Vehicle\VehicleController;
 use Illuminate\Support\Facades\Route;
+use App\Models\DriverLog;
 
 Route::middleware('guest')->group(function () {
     Route::get('sign-in', [AuthenticatedSessionController::class, 'create'])->name('sign-in');
@@ -70,6 +71,11 @@ Route::middleware('auth')->group(function () {
         ->name('service-requests.index');
     Route::post('service-requests/{serviceRequest}/approval', [ServiceRequestController::class, 'approve'])
         ->middleware('permission:service-requests:approve')
+    // Unduh foto bukti ukuran asli; siapa pun yang bisa melihat daftar log boleh mengunduh
+    Route::get('driver-logs/{driverLog}/photos/{photo}', [DriverLogController::class, 'downloadPhoto'])
+        ->whereIn('photo', array_keys(DriverLog::PHOTO_FIELDS))
+        ->middleware('permission:driver-logs:read')
+        ->name('driver-logs.photos.download');
         ->name('service-requests.approve');
     // PDF formulir pengajuan yang sudah selesai; siapa pun yang bisa melihat daftar boleh mengunduh
     Route::get('service-requests/{serviceRequest}/pdf', [ServiceRequestController::class, 'pdf'])

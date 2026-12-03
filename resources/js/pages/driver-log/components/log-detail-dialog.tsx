@@ -1,9 +1,11 @@
-import { ImageOff } from 'lucide-react';
+import { Download, ImageOff } from 'lucide-react';
 
 import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
 import type { DriverLog } from '@/types/driver-log';
+import { photoDownloadUrl } from '../lib/download';
 import { LOG_PHOTOS, type DriverLogPhotoField } from '../schema/driver-log';
 
 type LogDetailDialogProps = {
@@ -21,7 +23,7 @@ function photoCaption(log: DriverLog, field: DriverLogPhotoField): string | null
 
 /**
  * Detail satu log (hanya baca): data log, lalu 4 foto bukti dalam grid 2x2 selebar dialog.
- * Klik foto untuk membukanya dalam ukuran asli di tab baru.
+ * Klik foto untuk membukanya dalam ukuran asli di tab baru, atau tombol unduh di samping judulnya.
  */
 export function LogDetailDialog({ log, open, onOpenChange }: LogDetailDialogProps) {
     const plate = log.plate_number ?? '-';
@@ -67,7 +69,20 @@ export function LogDetailDialog({ log, open, onOpenChange }: LogDetailDialogProp
 
                         return (
                             <li key={photo.key} className="flex flex-col gap-1.5">
-                                <p className="text-sm font-medium">{photo.label}</p>
+                                <div className="flex min-h-8 items-center justify-between gap-2">
+                                    <p className="text-sm font-medium">{photo.label}</p>
+                                    {src && (
+                                        <Button type="button" variant="ghost" size="icon-sm" asChild>
+                                            <a
+                                                href={photoDownloadUrl(log.id, photo.key)}
+                                                download
+                                                aria-label={`Unduh foto ${photo.label} - ${plate}`}
+                                            >
+                                                <Download />
+                                            </a>
+                                        </Button>
+                                    )}
+                                </div>
                                 {src ? (
                                     <a
                                         href={src}

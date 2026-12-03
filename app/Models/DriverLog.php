@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Log harian pengemudi: satu log per pengemudi per hari (dicek di aplikasi), berisi kendaraan dan 4 foto bukti.
@@ -47,6 +48,18 @@ class DriverLog extends Model
         'odometer_start' => 'odometer_start_photo',
         'odometer_end' => 'odometer_end_photo',
         'fuel_receipt' => 'fuel_receipt_photo',
+    ];
+
+    /**
+     * Awal nama file saat foto diunduh dari admin (key sesuai PHOTO_FIELDS), lihat photoDownloadName().
+     *
+     * @var array<string, string>
+     */
+    public const PHOTO_DOWNLOAD_NAMES = [
+        'fuel_from_zero' => 'bbm-dari-0',
+        'odometer_start' => 'odometer-awal',
+        'odometer_end' => 'odometer-akhir',
+        'fuel_receipt' => 'nota-bbm',
     ];
 
     /**
@@ -238,6 +251,20 @@ class DriverLog extends Model
             fn (string $column) => $this->{$column} ? Storage::disk('public')->url($this->{$column}) : null,
             self::PHOTO_FIELDS,
         );
+    }
+
+    /**
+     * Nama file foto yang diunduh, contoh "odometer-awal_KB-8082-CG_2026-12-03.jpg" (ekstensi dari file aslinya).
+     *
+     * @param  string  $field  key PHOTO_FIELDS
+     */
+    public function photoDownloadName(string $field): string
+    {
+        // Kendaraan yang sudah dihapus tidak punya no polisi
+        $plate = $this->vehicle?->plate_number ? strtoupper(Str::slug($this->vehicle->plate_number)) : 'tanpa-plat';
+        $extension = pathinfo((string) $this->{self::PHOTO_FIELDS[$field]}, PATHINFO_EXTENSION) ?: 'jpg';
+
+        return self::PHOTO_DOWNLOAD_NAMES[$field]."_{$plate}_{$this->created_at->toDateString()}.{$extension}";
     }
 
     /**

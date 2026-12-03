@@ -12,8 +12,10 @@ use App\Models\Vehicle;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DriverLogController extends Controller
 {
@@ -121,6 +123,21 @@ class DriverLogController extends Controller
         $driverLog->saveUpload(null, $request->photos());
 
         return back();
+    }
+
+    /**
+     * Unduh satu foto log ukuran asli (Content-Disposition: attachment) dengan nama file yang mudah dikenali,
+     * contoh "nota-bbm_KB-8082-CG_2026-12-03.jpg". 404 jika foto belum diunggah atau file-nya hilang.
+     *
+     * @param  string  $photo  key DriverLog::PHOTO_FIELDS (dibatasi di route)
+     */
+    public function downloadPhoto(DriverLog $driverLog, string $photo): StreamedResponse
+    {
+        $path = $driverLog->{DriverLog::PHOTO_FIELDS[$photo]};
+
+        abort_unless($path && Storage::disk('public')->exists($path), 404, 'Foto tidak ditemukan.');
+
+        return Storage::disk('public')->download($path, $driverLog->photoDownloadName($photo));
     }
 
     /**
