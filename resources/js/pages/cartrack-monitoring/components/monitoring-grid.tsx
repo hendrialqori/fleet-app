@@ -1,10 +1,24 @@
 import { useCallback, useImperativeHandle, useRef, useState } from "react";
 import {
-   AllCommunityModule,
+   CellStyleModule,
+   ClientSideRowModelApiModule,
+   ClientSideRowModelModule,
+   DateEditorModule,
+   DateFilterModule,
    ModuleRegistry,
+   NumberEditorModule,
+   NumberFilterModule,
+   RenderApiModule,
+   RowApiModule,
+   ScrollApiModule,
+   SelectEditorModule,
+   TextEditorModule,
+   TextFilterModule,
+   ValidationModule,
    themeQuartz,
    type CellValueChangedEvent,
    type GetRowIdParams,
+   type Module,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { Plus } from "lucide-react";
@@ -13,7 +27,32 @@ import { columnDefs, defaultColDef } from "./column-defs";
 import { createEmptyRow, type MonitoringRow } from "./monitoring-rules";
 import "./monitoring-grid.css";
 
-ModuleRegistry.registerModules([AllCommunityModule]);
+// Hanya modul yang dipakai grid ini (AllCommunityModule membuat bundle jauh lebih besar). Kolom grup, pin, sort,
+// resize, tipe data, dan navigasi keyboard sudah termasuk inti grid. Fitur baru (mis. ekspor CSV, tooltip)
+// butuh modulnya ditambahkan di sini; saat development ValidationModule menulis modul yang kurang di console.
+const modules: Module[] = [
+   ClientSideRowModelModule,
+   // Editor sel: teks (bawaan), angka, pilihan, tanggal
+   TextEditorModule,
+   NumberEditorModule,
+   SelectEditorModule,
+   DateEditorModule,
+   // filter: true (teks), agNumberColumnFilter, agDateColumnFilter
+   TextFilterModule,
+   NumberFilterModule,
+   DateFilterModule,
+   // cellClassRules kolom status
+   CellStyleModule,
+   // API: applyTransaction, forEachNode & getDisplayedRowAtIndex, ensureIndexVisible, refreshCells
+   ClientSideRowModelApiModule,
+   RowApiModule,
+   ScrollApiModule,
+   RenderApiModule,
+];
+// import.meta.env.DEV bernilai false saat build, jadi ValidationModule tidak ikut ke bundle produksi
+if (import.meta.env.DEV) modules.push(ValidationModule);
+
+ModuleRegistry.registerModules(modules);
 
 const theme = themeQuartz.withParams({
    fontSize: 11,

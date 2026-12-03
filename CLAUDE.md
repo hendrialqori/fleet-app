@@ -30,6 +30,8 @@ npm run format && npm run lint            # format + lint frontend
 
 CI (`.github/workflows`) runs on the `main` and `develop` branches: `lint.yml` (Pint, Prettier, ESLint) and `tests.yml` (asset build + Pest). Run all three before pushing.
 
+`npm run build` fails when a JS chunk exceeds its size budget (`CHUNK_BUDGETS_KB` in `vite.config.js`: `app` 400 kB, other chunks 500 kB, plus allowances for the lazily loaded `@react-pdf/renderer` and ag-grid chunks). Keep heavy libraries behind `import()` or import only the parts used (ag-grid registers only the modules it needs in `monitoring-grid.tsx`); raise a budget only with a clear reason.
+
 ## Structure
 
 - `routes/web.php`: admin app routes (Inertia, session). Pages without a backend yet are rendered directly with an `Inertia::render(...)` closure.
