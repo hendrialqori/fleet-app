@@ -4,6 +4,8 @@ use App\Models\Driver;
 use App\Models\ServiceRequest;
 use App\Models\Vehicle;
 use App\Notifications\Channels\WebPushChannel;
+use App\Notifications\Driver\ServiceRequestApprovedForDriver;
+use App\Notifications\ServiceRequestApproved;
 use App\Notifications\ServiceRequestCreated;
 use App\Support\DriverToken;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,7 +44,8 @@ test('a new service request notifies users who can read service requests', funct
         fn (ServiceRequestCreated $notification, array $channels) => $channels === ['database', WebPushChannel::class],
     );
     Notification::assertNotSentTo($other, ServiceRequestCreated::class);
-    Notification::assertCount(2);
+    // Supervisor driver mendapat notifikasi PWA sendiri (tests/Feature/DriverNotification)
+    Notification::assertSentTimes(ServiceRequestCreated::class, 2);
 });
 
 test('the new request notification is queued and stored for the bell', function () {
@@ -81,14 +84,16 @@ test('approval by a supervisor driver notifies users who can read service reques
         ]);
 });
 
-test('approval from the admin app does not send a notification', function () {
+test('approval from the admin app notifies only the submitting driver, not admins', function () {
     Notification::fake();
-    $request = ServiceRequest::factory()->create();
-    userWithPermissions(['service-requests:read']);
+    $request = ServiceRequest::factory()->for($this->driver)->create();
+    $reader = userWithPermissions(['service-requests:read']);
 
     $this->actingAs(superAdmin())->post("/service-requests/{$request->id}/approval")->assertSessionHasNoErrors();
 
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo($reader, ServiceRequestApproved::class);
+    Notification::assertSentTo($this->driver, ServiceRequestApprovedForDriver::class);
+    Notification::assertCount(1);
 });
 
 test('editing, deleting, updating items and completing a request do not notify', function () {

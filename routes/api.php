@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\DriverAuthController;
+use App\Http\Controllers\Api\DriverNotificationController;
+use App\Http\Controllers\Api\DriverPushSubscriptionController;
 use App\Http\Controllers\Api\DriverServiceRequestController;
 use App\Http\Controllers\Api\DriverTodayLogController;
 use App\Http\Controllers\Api\DriverVehicleController;
@@ -19,6 +21,22 @@ Route::prefix('driver')->name('api.driver.')->group(function () {
         // Log aktivitas hari ini: GET melihat isi log, POST (multipart) mengisi/mengganti no polisi & foto
         Route::get('activity-logs/today', [DriverTodayLogController::class, 'show'])->name('activity-logs.today');
         Route::post('activity-logs/today', [DriverTodayLogController::class, 'store'])->name('activity-logs.today.store');
+
+        // Halaman Notifikasi PWA (pengajuan masuk untuk supervisor, pengajuan di-approve untuk pengaju)
+        Route::controller(DriverNotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('unread-count', 'unreadCount')->name('unread-count');
+            Route::post('read-all', 'readAll')->name('read-all');
+            Route::post('{notification}/read', 'read')->name('read');
+        });
+
+        // Langganan Web Push HP ini
+        Route::controller(DriverPushSubscriptionController::class)->prefix('push-subscriptions')->name('push-subscriptions.')->group(function () {
+            Route::get('public-key', 'publicKey')->name('public-key');
+            Route::post('/', 'store')->name('store');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::post('test', 'test')->name('test');
+        });
 
         // Pengajuan service kendaraan; boleh tidaknya aksi diatur ServiceRequest::denialFor() (403 + alasan)
         Route::get('service-types', [DriverServiceRequestController::class, 'serviceTypes'])->name('service-types.index');

@@ -7,6 +7,7 @@ use App\Http\Requests\ServiceRequest\AdminApproveServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\AdminServiceRequestIndexRequest;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Notifications\Driver\ServiceRequestApprovedForDriver;
 use App\Support\Pagination;
 use App\Support\ServiceRequestPdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,6 +81,9 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $serviceRequest->approve($user);
+
+        // Pengaju di PWA tahu pengajuannya disetujui (pengajunya bisa sudah dihapus)
+        $serviceRequest->driver?->notify(new ServiceRequestApprovedForDriver($serviceRequest));
 
         return back();
     }

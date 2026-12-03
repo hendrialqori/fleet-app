@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/empty-state';
 import { Guard } from '@/components/guard';
 import { ListPagination } from '@/components/list-pagination';
 import { PageHeader } from '@/components/page-header';
-import { PhotoPreviewDialog } from '@/components/photo-preview-dialog';
 import { Button } from '@/components/ui/button';
 import { useDialogState } from '@/hooks/use-dialog-state';
 import AppMainLayout from '@/layouts/app/app-main-layout';
@@ -21,9 +20,10 @@ import { EditLogDialog } from './components/edit-log-dialog';
 import { LogDetailDialog } from './components/log-detail-dialog';
 import { LogTable } from './components/log-table';
 import { LogToolbar } from './components/log-toolbar';
+import { PhotoGalleryDialog } from './components/photo-gallery-dialog';
 import { useLogFilters } from './hooks/use-log-filters';
 import type { LogFilters, RefuelTab } from './lib/filters';
-import type { DriverLogFormValues, EditDriverLogFormValues } from './schema/driver-log';
+import type { DriverLogFormValues, DriverLogPhotoField, EditDriverLogFormValues } from './schema/driver-log';
 
 type PageProps = {
     logs: Paginated<DriverLog>;
@@ -62,8 +62,8 @@ export default function Page({ logs, counts, filters: activeFilters, vehicles, d
     const detailDialog = useDialogState<DriverLog>();
     const editDialog = useDialogState<DriverLog>();
     const deleteDialog = useDialogState<DriverLog>();
-    // Satu dialog pratinjau untuk semua thumbnail foto di tabel
-    const photoDialog = useDialogState<{ src: string; title: string }>();
+    // Satu galeri pratinjau untuk semua thumbnail foto di tabel (foto yang diklik + log-nya)
+    const photoDialog = useDialogState<{ log: DriverLog; key: DriverLogPhotoField }>();
     const [deleting, setDeleting] = useState(false);
 
     const addLog = (values: DriverLogFormValues, helpers: SubmitHelpers) =>
@@ -151,14 +151,15 @@ export default function Page({ logs, counts, filters: activeFilters, vehicles, d
                 </div>
             </div>
 
-            <PhotoPreviewDialog
-                title={photoDialog.data?.title ?? ''}
-                description="Foto bukti yang diunggah pengemudi"
-                src={photoDialog.data?.src ?? null}
-                open={photoDialog.isOpen}
-                onOpenChange={photoDialog.onOpenChange}
-                className="sm:max-w-2xl"
-            />
+            {photoDialog.data && (
+                <PhotoGalleryDialog
+                    key={`photo-${photoDialog.key}`}
+                    log={photoDialog.data.log}
+                    initialKey={photoDialog.data.key}
+                    open={photoDialog.isOpen}
+                    onOpenChange={photoDialog.onOpenChange}
+                />
+            )}
             {detailDialog.data && <LogDetailDialog log={detailDialog.data} open={detailDialog.isOpen} onOpenChange={detailDialog.onOpenChange} />}
             {editDialog.data && (
                 <EditLogDialog

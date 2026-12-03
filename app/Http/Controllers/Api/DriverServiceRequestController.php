@@ -12,6 +12,8 @@ use App\Http\Requests\ServiceRequest\ServiceRequestRequest;
 use App\Models\Driver;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Notifications\Driver\ServiceRequestApprovedForDriver;
+use App\Notifications\Driver\ServiceRequestSubmitted;
 use App\Notifications\ServiceRequestApproved;
 use App\Notifications\ServiceRequestCreated;
 use App\Support\ServiceRequestPdf;
@@ -94,6 +96,8 @@ class DriverServiceRequestController extends Controller
 
         // Beri tahu admin (lonceng + notifikasi browser, lewat queue) bahwa ada pengajuan yang menunggu approve
         Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestCreated($item));
+        // ... dan supervisor driver di PWA (kecuali pengajunya sendiri)
+        Notification::send(Driver::activeSupervisors()->whereKeyNot($driver->id)->get(), new ServiceRequestSubmitted($item));
 
         return response()->json(['service_request' => $this->serviceRequestData($item->load(self::RELATIONS))], 201);
     }
@@ -117,6 +121,8 @@ class DriverServiceRequestController extends Controller
         $serviceRequest->approve($request->driver());
 
         Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestApproved($serviceRequest));
+        // Pengaju di PWA tahu pengajuannya disetujui (pengajunya bisa sudah dihapus)
+        $serviceRequest->driver?->notify(new ServiceRequestApprovedForDriver($serviceRequest));
 
         return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
     }

@@ -6,17 +6,36 @@ use App\Traits\LogsActivity;
 use Database\Factories\DriverFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * Akun driver untuk login di aplikasi PWA driver.
  * Extends Authenticatable agar bisa dipakai guard JWT terpisah dari user admin.
  * Password sengaja disimpan apa adanya (plain text, tidak di-hash).
+ * Notifiable: notifikasi PWA tersimpan di tabel notifications (polimorfik) dan dikirim ke HP lewat Web Push.
  */
 class Driver extends Authenticatable
 {
     /** @use HasFactory<DriverFactory> */
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity, Notifiable;
+
+    protected static function booted(): void
+    {
+        // Tabel notifications polimorfik (tanpa foreign key), jadi notifikasi driver dihapus manual
+        static::deleted(fn (Driver $driver) => $driver->notifications()->delete());
+    }
+
+    /**
+     * Langganan Web Push HP/browser driver ini.
+     *
+     * @return HasMany<DriverPushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(DriverPushSubscription::class);
+    }
 
     /**
      * Pilihan jabatan driver (nilai => label).
@@ -81,6 +100,16 @@ class Driver extends Authenticatable
         if ($keyword !== '') {
             $query->where(fn (Builder $q) => $q->where('fullname', 'like', "%{$keyword}%")->orWhere('username', 'like', "%{$keyword}%"));
         }
+    }
+
+    /**
+     * Supervisor driver yang aktif (penerima notifikasi pengajuan service baru).
+     *
+     * @param  Builder<Driver>  $query
+     */
+    public function scopeActiveSupervisors(Builder $query): void
+    {
+        $query->verified()->where('position', 'supervisor-driver');
     }
 
     /**
