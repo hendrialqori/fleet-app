@@ -35,9 +35,6 @@ class DriverLogController extends Controller
             ->createdBetween($filters['from'], $filters['to'])
             ->forPlates($filters['plates']);
 
-        $total = $filtered()->count();
-        $refueled = $filtered()->refueled()->count();
-
         $logs = $filtered()
             ->when($filters['tab'] !== 'all', fn (Builder $query) => $query->refueled($filters['tab'] === 'refueled'))
             ->with(['vehicle:id,plate_number', 'driver:id,fullname'])
@@ -65,17 +62,34 @@ class DriverLogController extends Controller
                 'thumbnails' => $log->thumbnailUrls(),
                 'fuel_receipt_uploaded_at' => $log->fuel_receipt_uploaded_at?->toIso8601String(),
             ]),
-            'counts' => [
-                'all' => $total,
-                'refueled' => $refueled,
-                'not-refueled' => $total - $refueled,
-            ],
+            // Closure: tidak dihitung saat reload sebagian (mis. polling lonceng) yang tidak memintanya
+            'counts' => fn () => $this->counts($filtered()),
             'filters' => $filters,
-            // Pilihan filter no polisi & form tambah log
-            'vehicles' => Vehicle::orderBy('plate_number')->pluck('plate_number'),
+            // Pilihan filter no polisi & form tambah log; tidak dimuat ulang saat filter/halaman berganti
+            'vehicles' => fn () => Vehicle::orderBy('plate_number')->pluck('plate_number'),
             // Pilihan pengemudi di form tambah log
-            'drivers' => Driver::orderBy('fullname')->get(['id', 'fullname']),
+            'drivers' => fn () => Driver::orderBy('fullname')->get(['id', 'fullname']),
         ]);
+    }
+
+    /**
+     * Jumlah log per tab dalam satu query (bukan satu query per tab).
+     *
+     * @param  Builder<DriverLog>  $query
+     * @return array{all: int, refueled: int, not-refueled: int}
+     */
+    private function counts(Builder $query): array
+    {
+        // Sama dengan DriverLog::scopeRefueled(): mengisi BBM = ada foto nota BBM
+        $row = $query->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when fuel_receipt_photo is not null then 1 else 0 end) as refueled')
+            ->first();
+
+        $total = (int) $row->total;
+        $refueled = (int) $row->refueled;
+
+        return ['all' => $total, 'refueled' => $refueled, 'not-refueled' => $total - $refueled];
     }
 
     /**

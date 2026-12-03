@@ -1,4 +1,5 @@
 import { BadgeCheck, BadgeX, History } from 'lucide-react';
+import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { PhotoAvatar } from '@/components/photo-avatar';
@@ -23,7 +24,9 @@ type DriverTableProps = {
 
 const COLUMNS = [{ label: 'Pengemudi' }, { label: 'Jabatan' }, { label: 'Status' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowActivity }: DriverTableProps) {
+// Di-memo: tidak render ulang saat input pencarian diketik atau dialog di halaman dibuka/ditutup;
+// callback dari halaman harus stabil (mis. `dialog.open` dari useDialogState atau useCallback).
+export const DriverTable = memo(function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowActivity }: DriverTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -86,4 +89,4 @@ export function DriverTable({ drivers, onEdit, onAction, onPreviewPhoto, onShowA
             ))}
         </ListTable>
     );
-}
+});

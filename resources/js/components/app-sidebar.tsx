@@ -67,7 +67,9 @@ const READ_PERMISSION_BY_URL: Record<string, PermissionKey> = {
     '/permissions': 'permissions:read',
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+// Di-memo: AppMainLayout dirender ulang bersama halamannya (mis. setiap ketikan di input pencarian),
+// sedangkan sidebar hanya perlu berubah saat permission (props Inertia) berubah.
+export const AppSidebar = React.memo(function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { can } = usePermission();
 
     // Sembunyikan menu tanpa permission read, lalu seksi yang menunya habis tersaring
@@ -107,4 +109,4 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarRail />
         </Sidebar>
     );
-}
+});

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getResources, sortActions, type PermissionRow } from "./types";
@@ -13,6 +14,32 @@ type PermissionMatrixProps = {
 
 type CheckState = boolean | "indeterminate";
 
+// Indeks matrix dibangun sekali per daftar permission (bukan mencari ulang di setiap sel saat centang berubah)
+const buildMatrix = (permissions: PermissionRow[]) => {
+   const byKey = new Map<string, PermissionRow>();
+   const idsByAction = new Map<string, number[]>();
+   const idsByResource = new Map<string, number[]>();
+   const push = (map: Map<string, number[]>, key: string, id: number) => {
+      const ids = map.get(key);
+      if (ids) ids.push(id);
+      else map.set(key, [id]);
+   };
+
+   permissions.forEach((row) => {
+      byKey.set(`${row.resource}:${row.action}`, row);
+      push(idsByAction, row.action, row.id);
+      push(idsByResource, row.resource, row.id);
+   });
+
+   return {
+      resources: getResources(permissions),
+      actions: sortActions(permissions.map((row) => row.action)),
+      find: (resource: string, action: string) => byKey.get(`${resource}:${action}`),
+      actionIds: (action: string) => idsByAction.get(action) ?? [],
+      resourceIds: (resource: string) => idsByResource.get(resource) ?? [],
+   };
+};
+
 const checkState = (ids: number[], value: ReadonlySet<number>): CheckState => {
    const count = ids.filter((id) => value.has(id)).length;
    if (count === 0) return false;
@@ -20,10 +47,7 @@ const checkState = (ids: number[], value: ReadonlySet<number>): CheckState => {
 };
 
 export function PermissionMatrix({ permissions, value, onChange, disabled = false }: PermissionMatrixProps) {
-   const resources = getResources(permissions);
-   const actions = sortActions(permissions.map((row) => row.action));
-   const find = (resource: string, action: string) => permissions.find((row) => row.resource === resource && row.action === action);
-   const idsWhere = (predicate: (row: PermissionRow) => boolean) => permissions.filter(predicate).map((row) => row.id);
+   const { resources, actions, find, actionIds, resourceIds } = useMemo(() => buildMatrix(permissions), [permissions]);
 
    // Centang (true) menambahkan semua permission; selain itu (termasuk dari indeterminate) melepas semuanya
    const setMany = (ids: number[], checked: CheckState) => {
@@ -42,7 +66,7 @@ export function PermissionMatrix({ permissions, value, onChange, disabled = fals
             <TableRow>
                <TableHead>Resource</TableHead>
                {actions.map((action) => {
-                  const ids = idsWhere((row) => row.action === action);
+                  const ids = actionIds(action);
                   return (
                      <TableHead key={action} className="w-24 text-center">
                         <label className="inline-flex cursor-pointer items-center gap-2 capitalize">
@@ -62,7 +86,7 @@ export function PermissionMatrix({ permissions, value, onChange, disabled = fals
          </TableHeader>
          <TableBody>
             {resources.map((resource) => {
-               const rowIds = idsWhere((row) => row.resource === resource);
+               const rowIds = resourceIds(resource);
                return (
                   <TableRow key={resource}>
                      <TableCell className="font-mono text-xs font-medium">{resource}</TableCell>

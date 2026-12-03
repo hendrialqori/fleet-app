@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByDay;
 use App\Support\ImageThumbnail;
 use App\Traits\LogsActivity;
 use Carbon\CarbonInterface;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 class DriverLog extends Model
 {
     /** @use HasFactory<DriverLogFactory> */
-    use HasFactory, LogsActivity;
+    use FiltersByDay, HasFactory, LogsActivity;
 
     protected $table = 'log_drivers';
 
@@ -223,7 +224,7 @@ class DriverLog extends Model
      */
     public function scopeForDriverOn(Builder $query, int $driverId, CarbonInterface|string $date): void
     {
-        $query->where('driver_id', $driverId)->whereDate('created_at', $date);
+        $query->where('driver_id', $driverId)->whereDayBetween('created_at', $date);
     }
 
     /**
@@ -271,7 +272,7 @@ class DriverLog extends Model
             return;
         }
 
-        $query->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to ?? $from);
+        $query->whereDayBetween('created_at', $from, $to);
     }
 
     /**

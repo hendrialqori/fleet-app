@@ -56,7 +56,8 @@ class VehicleController extends Controller
             ]),
             'filters' => $filters,
             // Pilihan lokasi di form & filter kendaraan
-            'locations' => Location::orderBy('name')->get(['id', 'name']),
+            // Closure: tidak dimuat ulang saat filter/halaman berganti atau polling lonceng
+            'locations' => fn () => Location::orderBy('name')->get(['id', 'name']),
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Driver\DriverIndexRequest;
 use App\Http\Requests\Driver\DriverRequest;
 use App\Models\Driver;
+use App\Support\ActiveCounts;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -43,9 +44,6 @@ class DriverController extends Controller
             return to_route('drivers.index', [...$request->query(), 'page' => $drivers->lastPage()]);
         }
 
-        $total = $filtered()->count();
-        $active = $filtered()->verified()->count();
-
         return Inertia::render('driver', [
             'drivers' => Pagination::props($drivers, fn (Driver $driver) => [
                 'id' => $driver->id,
@@ -58,7 +56,8 @@ class DriverController extends Controller
                 'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
                 'created_at' => $driver->created_at?->toIso8601String(),
             ]),
-            'counts' => ['all' => $total, 'active' => $active, 'inactive' => $total - $active],
+            // Closure: tidak dihitung saat reload sebagian (mis. polling lonceng) yang tidak memintanya
+            'counts' => fn () => ActiveCounts::of($filtered(), 'verified_at'),
             'filters' => $filters,
         ]);
     }

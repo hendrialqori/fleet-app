@@ -123,9 +123,10 @@ class ActivityLogger
     private static function changes(Model $model): array
     {
         $changes = [];
+        $changed = $model->getChanges();
 
         foreach ($model->activityFields() as $key => $label) {
-            if (! array_key_exists($key, $model->getChanges())) {
+            if (! array_key_exists($key, $changed)) {
                 continue;
             }
 

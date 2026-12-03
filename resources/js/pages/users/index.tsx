@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -68,7 +68,9 @@ export default function Page({ users, counts, filters: activeFilters, roles }: P
     const updateUser = (user: User, values: UserFormValues, helpers: SubmitHelpers) =>
         router.put(route('users.update', user.id), toPayload(values), submitOptions(helpers));
 
-    const confirmAction = (action: UserAction, user: User) => confirmDialog.open({ action, user });
+    // useCallback: UserTable di-memo, jadi callback-nya harus stabil
+    const openConfirm = confirmDialog.open;
+    const confirmAction = useCallback((action: UserAction, user: User) => openConfirm({ action, user }), [openConfirm]);
 
     // Dialog konfirmasi tetap terbuka dengan spinner sampai request selesai
     const visitOptions = {

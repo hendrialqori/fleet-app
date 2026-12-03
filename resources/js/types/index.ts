@@ -33,7 +33,6 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
-    quote: { message: string; author: string };
     auth: Auth;
     // Kunci publik VAPID untuk notifikasi browser; null bila Web Push belum diatur atau tamu
     push: { public_key: string | null };

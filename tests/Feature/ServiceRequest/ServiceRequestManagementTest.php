@@ -63,6 +63,20 @@ test('the list can be filtered by status and service date', function () {
             ->where('filters', ['tab' => 'pending', 'from' => '2026-11-15', 'to' => '2026-11-30']));
 });
 
+test('the service date filter includes both ends of the range and nothing outside it', function () {
+    ServiceRequest::factory()->create(['service_date' => '2026-11-14']);
+    ServiceRequest::factory()->create(['service_date' => '2026-11-15']);
+    ServiceRequest::factory()->create(['service_date' => '2026-11-30']);
+    ServiceRequest::factory()->create(['service_date' => '2026-12-01']);
+
+    $this->get('/service-requests?from=2026-11-15&to=2026-11-30')
+        ->assertInertia(fn (Assert $page) => $page->has('requests.data', 2)->where('counts.all', 2));
+
+    // Tanpa "to" berarti satu hari
+    $this->get('/service-requests?from=2026-11-30')
+        ->assertInertia(fn (Assert $page) => $page->has('requests.data', 1)->where('requests.data.0.service_date', '2026-11-30'));
+});
+
 test('unknown filter values are ignored', function () {
     $this->get('/service-requests?tab=ditolak&from=2026-02-31')
         ->assertOk()

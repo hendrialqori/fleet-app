@@ -67,7 +67,9 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
       return draft ? new Set([...draft].filter((id) => permissionIds.has(id))) : savedOf(roleId);
    };
    const isDirty = (roleId: number) => !isSameSet(draftOf(roleId), savedOf(roleId));
-   const dirty = role ? isDirty(role.id) : false;
+   // Centang role terpilih dihitung sekali per render (dipakai jumlah, matrix, dan status belum disimpan)
+   const selectedDraft = role ? draftOf(role.id) : EMPTY;
+   const dirty = role ? !isSameSet(selectedDraft, savedOf(role.id)) : false;
 
    const updateDraft = (value: Set<number>) => role && setDrafts((current) => ({ ...current, [role.id]: value }));
 
@@ -129,11 +131,11 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
                                     </div>
                                     {/* Jumlah centang saat ini (termasuk yang belum disimpan) dari semua permission */}
                                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                                       {draftOf(role.id).size} dari {permissions.length} permission aktif
+                                       {selectedDraft.size} dari {permissions.length} permission aktif
                                     </span>
                                  </div>
                                  <div className="overflow-hidden rounded-xl border border-[#ECECEF]">
-                                    <PermissionMatrix permissions={permissions} value={draftOf(role.id)} onChange={updateDraft} disabled={!can("permissions:update")} />
+                                    <PermissionMatrix permissions={permissions} value={selectedDraft} onChange={updateDraft} disabled={!can("permissions:update")} />
                                  </div>
                                  {/* Aksi untuk centang matrix, tepat di bawah tabelnya; hanya untuk yang boleh mengubah */}
                                  <Guard allow="permissions:update">

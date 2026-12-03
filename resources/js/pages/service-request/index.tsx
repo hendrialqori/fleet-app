@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateRangePicker } from '@/components/date-range-picker';
@@ -38,11 +38,17 @@ export default function Page({ requests, counts, filters: activeFilters }: PageP
     const deleteDialog = useDialogState<ServiceRequest>();
     const [deleting, setDeleting] = useState(false);
 
-    // Dialog detail ditutup dulu karena isinya akan berubah setelah approve
-    const confirmApprove = (request: ServiceRequest) => {
-        detailDialog.close();
-        approveDialog.open(request);
-    };
+    // Dialog detail ditutup dulu karena isinya akan berubah setelah approve.
+    // useCallback: ServiceRequestTable di-memo, jadi callback-nya harus stabil
+    const closeDetail = detailDialog.close;
+    const openApprove = approveDialog.open;
+    const confirmApprove = useCallback(
+        (request: ServiceRequest) => {
+            closeDetail();
+            openApprove(request);
+        },
+        [closeDetail, openApprove],
+    );
 
     // Server kembali ke halaman & filter yang sama setelah approve
     const approve = (request: ServiceRequest) =>

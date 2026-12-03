@@ -31,6 +31,18 @@ class User extends Authenticatable
     protected $hidden = ['password', 'remember_token'];
 
     /**
+     * Hasil isSuperAdmin() & permissionKeys() untuk instance ini. Satu request memeriksa permission berkali-kali
+     * (middleware route, shared prop auth.permissions, bagian dashboard, ActivityLogger), jadi cukup di-query sekali.
+     * User diambil ulang dari database di setiap request, sehingga perubahan role berlaku di request berikutnya.
+     */
+    private ?bool $superAdminCache = null;
+
+    /**
+     * @var list<string>|null
+     */
+    private ?array $permissionKeysCache = null;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -93,27 +105,21 @@ class User extends Authenticatable
         return $this->roles()->where('name', $name)->exists();
     }
 
-    public function hasPermission(string $resource, string $action): bool
-    {
-        return $this->roles()->whereHas('permissions', fn ($q) => $q->where('resource', $resource)->where('action', $action))->exists();
-    }
-
     /**
      * User dengan role super admin (config rbac.super_admin_role) lolos semua permission.
      */
     public function isSuperAdmin(): bool
     {
-        return $this->hasRole(config('rbac.super_admin_role'));
+        return $this->superAdminCache ??= $this->hasRole(config('rbac.super_admin_role'));
     }
 
     /**
      * Cek permission dalam bentuk "{resource}:{action}", contoh "drivers:create". Dipakai middleware "permission".
+     * Memakai permissionKeys() yang sama dengan shared prop auth.permissions, jadi tidak menambah query.
      */
     public function allows(string $permission): bool
     {
-        [$resource, $action] = array_pad(explode(':', $permission, 2), 2, '');
-
-        return $this->isSuperAdmin() || $this->hasPermission($resource, $action);
+        return $this->isSuperAdmin() || in_array($permission, $this->permissionKeys(), true);
     }
 
     /**
@@ -124,7 +130,7 @@ class User extends Authenticatable
      */
     public function permissionKeys(): array
     {
-        return Permission::query()
+        return $this->permissionKeysCache ??= Permission::query()
             ->unless($this->isSuperAdmin(), fn ($query) => $query->whereHas('roles.users', fn ($q) => $q->whereKey($this->getKey())))
             ->orderBy('resource')
             ->orderBy('action')

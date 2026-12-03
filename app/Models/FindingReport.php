@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByDay;
 use App\Traits\LogsActivity;
 use Database\Factories\FindingReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class FindingReport extends Model
 {
     /** @use HasFactory<FindingReportFactory> */
-    use HasFactory, LogsActivity;
+    use FiltersByDay, HasFactory, LogsActivity;
 
     /**
      * Folder file PDF di disk "public".
