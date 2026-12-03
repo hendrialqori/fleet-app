@@ -93,8 +93,8 @@ export default function Page({ roles, permissions, rolePermissions }: PageProps)
          <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
             <div className="flex flex-col gap-6">
                <PageHeader
-                  breadcrumb={["Hak Akses", "Permission"]}
-                  title="Permission"
+                  breadcrumb={["Hak Akses", "Peran & Izin"]}
+                  title="Peran & Izin"
                   description="Kelola role, resource beserta action-nya, dan hak akses setiap role"
                />
 

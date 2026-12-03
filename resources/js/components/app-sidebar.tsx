@@ -22,7 +22,7 @@ import type { PermissionKey } from '@/lib/permissions';
 const SECTIONS: NavSection[] = [
     {
         title: null,
-        items: [{ title: 'Dashboard', url: '/dashboard', icon: ChartSpline }],
+        items: [{ title: 'Beranda', url: '/dashboard', icon: ChartSpline }],
     },
     {
         title: 'Laporan',
@@ -43,8 +43,8 @@ const SECTIONS: NavSection[] = [
     {
         title: 'Hak Akses',
         items: [
-            { title: 'Users', url: '/users', icon: Users },
-            { title: 'Permission', url: '/permissions', icon: KeyRound },
+            { title: 'Pengguna', url: '/users', icon: Users },
+            { title: 'Peran & Izin', url: '/permissions', icon: KeyRound },
         ],
     },
     {

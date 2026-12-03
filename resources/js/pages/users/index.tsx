@@ -116,8 +116,8 @@ export default function Page({ users, counts, filters: activeFilters, roles }: P
             <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
                 <div className="flex flex-col gap-6">
                     <PageHeader
-                        breadcrumb={['Hak Akses', 'User']}
-                        title="User"
+                        breadcrumb={['Hak Akses', 'Pengguna']}
+                        title="Pengguna"
                         description="Kelola akun pengguna aplikasi beserta role-nya"
                         actions={
                             <Guard allow="users:create">
