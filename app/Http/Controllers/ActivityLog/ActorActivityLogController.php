@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * Log aktivitas satu user atau driver, untuk panel "Log aktivitas" di halaman user & driver.
@@ -24,6 +25,14 @@ class ActorActivityLogController extends Controller
     public function driver(Driver $driver): JsonResponse
     {
         return $this->logs(ActivityLog::ACTOR_DRIVER, $driver->id);
+    }
+
+    /**
+     * Log aktivitas user yang login sendiri, untuk kolom "Aktivitas saya" di Pengaturan > Profil (tanpa permission).
+     */
+    public function mine(Request $request): JsonResponse
+    {
+        return $this->logs(ActivityLog::ACTOR_USER, $request->user()->id);
     }
 
     private function logs(string $actorType, int $actorId): JsonResponse

@@ -18,9 +18,10 @@ use App\Http\Controllers\Rbac\UserController;
 use App\Http\Controllers\Rbac\UserVerificationController;
 use App\Http\Controllers\ServiceRequest\ServiceRequestController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\ProfileSettingsController;
 use App\Http\Controllers\Vehicle\VehicleController;
-use Illuminate\Support\Facades\Route;
 use App\Models\DriverLog;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('sign-in', [AuthenticatedSessionController::class, 'create'])->name('sign-in');
@@ -42,6 +43,12 @@ Route::middleware('auth')->group(function () {
 
     // Pengaturan milik user sendiri, terbuka untuk semua user
     Route::get('settings/notifications', [NotificationSettingsController::class, 'index'])->name('settings.notifications');
+    Route::get('settings/profile', [ProfileSettingsController::class, 'index'])->name('settings.profile');
+    Route::put('settings/profile', [ProfileSettingsController::class, 'update'])->name('settings.profile.update');
+    // Log aktivitas akun sendiri (JSON, dimuat kolom "Aktivitas saya")
+    Route::get('settings/profile/activity-logs', [ActorActivityLogController::class, 'mine'])->name('settings.profile.activity-logs');
+    // Percobaan password lama yang salah dibatasi di PasswordUpdateRequest
+    Route::put('settings/password', [ProfileSettingsController::class, 'updatePassword'])->name('settings.password.update');
 
     // Notifikasi browser (Web Push) milik user sendiri; penerima tiap notifikasi disaring per permission saat dikirim
     Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
@@ -64,6 +71,11 @@ Route::middleware('auth')->group(function () {
 
     // Log aktivitas pengemudi: daftar (filter & pagination di server), tambah & ubah foto (pengemudi kendala upload di PWA), hapus
     $crud('driver-logs', DriverLogController::class, 'driver-logs');
+    // Unduh foto bukti ukuran asli; siapa pun yang bisa melihat daftar log boleh mengunduh
+    Route::get('driver-logs/{driverLog}/photos/{photo}', [DriverLogController::class, 'downloadPhoto'])
+        ->whereIn('photo', array_keys(DriverLog::PHOTO_FIELDS))
+        ->middleware('permission:driver-logs:read')
+        ->name('driver-logs.photos.download');
 
     // Pengajuan service kendaraan: dibuat driver dari PWA; di sini daftar, approve & hapus
     Route::get('service-requests', [ServiceRequestController::class, 'index'])
@@ -71,11 +83,6 @@ Route::middleware('auth')->group(function () {
         ->name('service-requests.index');
     Route::post('service-requests/{serviceRequest}/approval', [ServiceRequestController::class, 'approve'])
         ->middleware('permission:service-requests:approve')
-    // Unduh foto bukti ukuran asli; siapa pun yang bisa melihat daftar log boleh mengunduh
-    Route::get('driver-logs/{driverLog}/photos/{photo}', [DriverLogController::class, 'downloadPhoto'])
-        ->whereIn('photo', array_keys(DriverLog::PHOTO_FIELDS))
-        ->middleware('permission:driver-logs:read')
-        ->name('driver-logs.photos.download');
         ->name('service-requests.approve');
     // PDF formulir pengajuan yang sudah selesai; siapa pun yang bisa melihat daftar boleh mengunduh
     Route::get('service-requests/{serviceRequest}/pdf', [ServiceRequestController::class, 'pdf'])
