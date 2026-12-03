@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { BellOff, BellRing, ClipboardList, Laptop, Loader2, Send, Trash2 } from 'lucide-react';
+import { BellOff, BellRing, Laptop, Loader2, Send, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -67,19 +67,6 @@ export function BrowserNotificationSection({ devices }: { devices: PushDevice[] 
                     </div>
 
                     <SoundPicker />
-
-                    <div className="border-t border-[#F0F0F2] px-5 py-4">
-                        <p className="text-muted-foreground mb-3 text-xs font-medium tracking-wide uppercase">Yang dikirim</p>
-                        <div className="flex items-start gap-3">
-                            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                                <ClipboardList className="size-4" />
-                            </span>
-                            <div>
-                                <p className="text-sm font-medium">Log driver baru</p>
-                                <p className="text-muted-foreground text-sm">Saat pengemudi mengisi log hari ini dari aplikasi pengemudi.</p>
-                            </div>
-                        </div>
-                    </div>
 
                     <DeviceList devices={devices} currentEndpoint={endpoint} />
                 </>
