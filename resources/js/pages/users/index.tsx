@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -68,7 +68,9 @@ export default function Page({ users, counts, filters: activeFilters, roles }: P
     const updateUser = (user: User, values: UserFormValues, helpers: SubmitHelpers) =>
         router.put(route('users.update', user.id), toPayload(values), submitOptions(helpers));
 
-    const confirmAction = (action: UserAction, user: User) => confirmDialog.open({ action, user });
+    // useCallback: UserTable di-memo, jadi callback-nya harus stabil
+    const openConfirm = confirmDialog.open;
+    const confirmAction = useCallback((action: UserAction, user: User) => openConfirm({ action, user }), [openConfirm]);
 
     // Dialog konfirmasi tetap terbuka dengan spinner sampai request selesai
     const visitOptions = {
@@ -116,8 +118,8 @@ export default function Page({ users, counts, filters: activeFilters, roles }: P
             <div className="-mx-5 flex-1 bg-[#F7F7F8] px-5 py-6 sm:px-8">
                 <div className="flex flex-col gap-6">
                     <PageHeader
-                        breadcrumb={['Hak Akses', 'User']}
-                        title="User"
+                        breadcrumb={['Hak Akses', 'Pengguna']}
+                        title="Pengguna"
                         description="Kelola akun pengguna aplikasi beserta role-nya"
                         actions={
                             <Guard allow="users:create">

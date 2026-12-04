@@ -1,4 +1,5 @@
 import { Check, Eye, FileDown } from 'lucide-react';
+import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
@@ -33,7 +34,9 @@ type ServiceRequestTableProps = {
     onDelete: (request: ServiceRequest) => void;
 };
 
-export function ServiceRequestTable({ requests, onDetail, onApprove, onDelete }: ServiceRequestTableProps) {
+// Di-memo: tidak render ulang saat input pencarian diketik atau dialog di halaman dibuka/ditutup;
+// callback dari halaman harus stabil (mis. `dialog.open` dari useDialogState atau useCallback).
+export const ServiceRequestTable = memo(function ServiceRequestTable({ requests, onDetail, onApprove, onDelete }: ServiceRequestTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -98,4 +101,4 @@ export function ServiceRequestTable({ requests, onDetail, onApprove, onDelete }:
             })}
         </ListTable>
     );
-}
+});

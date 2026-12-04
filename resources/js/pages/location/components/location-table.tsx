@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react';
+import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { RelativeDate } from '@/components/relative-date';
@@ -14,7 +15,9 @@ type LocationTableProps = {
 
 const COLUMNS = [{ label: 'Lokasi' }, { label: 'Kendaraan' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-export function LocationTable({ locations, onEdit, onDelete }: LocationTableProps) {
+// Di-memo: tidak render ulang saat input pencarian diketik atau dialog di halaman dibuka/ditutup;
+// callback dari halaman harus stabil (mis. `dialog.open` dari useDialogState atau useCallback).
+export const LocationTable = memo(function LocationTable({ locations, onEdit, onDelete }: LocationTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -48,4 +51,4 @@ export function LocationTable({ locations, onEdit, onDelete }: LocationTableProp
             ))}
         </ListTable>
     );
-}
+});

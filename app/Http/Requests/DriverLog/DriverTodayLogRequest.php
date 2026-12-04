@@ -108,15 +108,25 @@ class DriverTodayLogRequest extends FormRequest
     }
 
     /**
-     * Log hari ini milik pengemudi yang login, atau null jika belum ada.
+     * Log hari ini milik pengemudi yang login, atau null jika belum ada. Dipanggil oleh aturan validasi,
+     * after(), dan controller, jadi hasilnya disimpan agar cukup satu query per request.
      */
     public function todayLog(): ?DriverLog
     {
-        /** @var Driver $driver */
-        $driver = $this->user('driver');
+        if (! $this->todayLogLoaded) {
+            /** @var Driver $driver */
+            $driver = $this->user('driver');
 
-        return DriverLog::query()->forDriverOn($driver->id, today())->first();
+            $this->todayLog = DriverLog::query()->forDriverOn($driver->id, today())->first();
+            $this->todayLogLoaded = true;
+        }
+
+        return $this->todayLog;
     }
+
+    private ?DriverLog $todayLog = null;
+
+    private bool $todayLogLoaded = false;
 
     /**
      * No polisi dibakukan seperti di form kendaraan, contoh "kb8082cg" -> "KB 8082 CG".

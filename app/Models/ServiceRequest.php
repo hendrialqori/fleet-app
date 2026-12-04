@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByDay;
 use App\Support\ActivityLogger;
 use App\Support\ServiceRequestPdf;
 use App\Traits\LogsActivity;
@@ -22,7 +23,7 @@ use Illuminate\Support\Carbon;
 class ServiceRequest extends Model
 {
     /** @use HasFactory<ServiceRequestFactory> */
-    use HasFactory, LogsActivity;
+    use FiltersByDay, HasFactory, LogsActivity;
 
     /**
      * Pilihan jenis service (key disimpan di kolom JSON service_types => label).
@@ -171,7 +172,7 @@ class ServiceRequest extends Model
     public function scopeServiceDateBetween(Builder $query, ?string $from, ?string $to): void
     {
         if ($from !== null) {
-            $query->whereDate('service_date', '>=', $from)->whereDate('service_date', '<=', $to ?? $from);
+            $query->whereDayBetween('service_date', $from, $to);
         }
     }
 

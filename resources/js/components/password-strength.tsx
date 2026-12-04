@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { PASSWORD_RULES, passwordStrength, type PasswordStrength } from "../schema/user";
+import { PASSWORD_RULES, passwordStrength, type PasswordStrength } from "@/lib/password";
 
 const LEVELS: Record<Exclude<PasswordStrength, null>, { label: string; bars: number; color: string; text: string }> = {
    weak: { label: "Weak", bars: 1, color: "bg-red-500", text: "text-red-600" },

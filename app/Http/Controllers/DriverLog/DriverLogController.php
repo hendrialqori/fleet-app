@@ -12,8 +12,10 @@ use App\Models\Vehicle;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DriverLogController extends Controller
 {
@@ -34,9 +36,6 @@ class DriverLogController extends Controller
         $filtered = fn (): Builder => DriverLog::query()
             ->createdBetween($filters['from'], $filters['to'])
             ->forPlates($filters['plates']);
-
-        $total = $filtered()->count();
-        $refueled = $filtered()->refueled()->count();
 
         $logs = $filtered()
             ->when($filters['tab'] !== 'all', fn (Builder $query) => $query->refueled($filters['tab'] === 'refueled'))
@@ -65,17 +64,34 @@ class DriverLogController extends Controller
                 'thumbnails' => $log->thumbnailUrls(),
                 'fuel_receipt_uploaded_at' => $log->fuel_receipt_uploaded_at?->toIso8601String(),
             ]),
-            'counts' => [
-                'all' => $total,
-                'refueled' => $refueled,
-                'not-refueled' => $total - $refueled,
-            ],
+            // Closure: tidak dihitung saat reload sebagian (mis. polling lonceng) yang tidak memintanya
+            'counts' => fn () => $this->counts($filtered()),
             'filters' => $filters,
-            // Pilihan filter no polisi & form tambah log
-            'vehicles' => Vehicle::orderBy('plate_number')->pluck('plate_number'),
+            // Pilihan filter no polisi & form tambah log; tidak dimuat ulang saat filter/halaman berganti
+            'vehicles' => fn () => Vehicle::orderBy('plate_number')->pluck('plate_number'),
             // Pilihan pengemudi di form tambah log
-            'drivers' => Driver::orderBy('fullname')->get(['id', 'fullname']),
+            'drivers' => fn () => Driver::orderBy('fullname')->get(['id', 'fullname']),
         ]);
+    }
+
+    /**
+     * Jumlah log per tab dalam satu query (bukan satu query per tab).
+     *
+     * @param  Builder<DriverLog>  $query
+     * @return array{all: int, refueled: int, not-refueled: int}
+     */
+    private function counts(Builder $query): array
+    {
+        // Sama dengan DriverLog::scopeRefueled(): mengisi BBM = ada foto nota BBM
+        $row = $query->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when fuel_receipt_photo is not null then 1 else 0 end) as refueled')
+            ->first();
+
+        $total = (int) $row->total;
+        $refueled = (int) $row->refueled;
+
+        return ['all' => $total, 'refueled' => $refueled, 'not-refueled' => $total - $refueled];
     }
 
     /**
@@ -107,6 +123,21 @@ class DriverLogController extends Controller
         $driverLog->saveUpload(null, $request->photos());
 
         return back();
+    }
+
+    /**
+     * Unduh satu foto log ukuran asli (Content-Disposition: attachment) dengan nama file yang mudah dikenali,
+     * contoh "nota-bbm_KB-8082-CG_2026-12-03.jpg". 404 jika foto belum diunggah atau file-nya hilang.
+     *
+     * @param  string  $photo  key DriverLog::PHOTO_FIELDS (dibatasi di route)
+     */
+    public function downloadPhoto(DriverLog $driverLog, string $photo): StreamedResponse
+    {
+        $path = $driverLog->{DriverLog::PHOTO_FIELDS[$photo]};
+
+        abort_unless($path && Storage::disk('public')->exists($path), 404, 'Foto tidak ditemukan.');
+
+        return Storage::disk('public')->download($path, $driverLog->photoDownloadName($photo));
     }
 
     /**

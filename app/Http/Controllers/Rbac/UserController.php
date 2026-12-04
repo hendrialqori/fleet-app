@@ -7,6 +7,7 @@ use App\Http\Requests\Rbac\UserIndexRequest;
 use App\Http\Requests\Rbac\UserRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ActiveCounts;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -43,9 +44,6 @@ class UserController extends Controller
             return to_route('users.index', [...$request->query(), 'page' => $users->lastPage()]);
         }
 
-        $total = $filtered()->count();
-        $active = $filtered()->verified()->count();
-
         return Inertia::render('users', [
             'users' => Pagination::props($users, fn (User $user) => [
                 'id' => $user->id,
@@ -55,9 +53,10 @@ class UserController extends Controller
                 'created_at' => $user->created_at?->toIso8601String(),
                 'role_ids' => $user->roles->pluck('id'),
             ]),
-            'counts' => ['all' => $total, 'active' => $active, 'inactive' => $total - $active],
+            // Closure: tidak dihitung saat reload sebagian (filter, polling lonceng) yang tidak memintanya
+            'counts' => fn () => ActiveCounts::of($filtered(), 'email_verified_at'),
             'filters' => $filters,
-            'roles' => Role::orderBy('id')->get(['id', 'name', 'description']),
+            'roles' => fn () => Role::orderBy('id')->get(['id', 'name', 'description']),
         ]);
     }
 

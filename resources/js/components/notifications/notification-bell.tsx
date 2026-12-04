@@ -1,5 +1,5 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 
 import type { SharedData } from '@/types';
 import type { AppNotification } from '@/types/notification';
@@ -14,7 +14,9 @@ const reloadNotifications = () => router.reload({ only: ['notifications'] });
  * Menu lonceng dengan data dari server (shared prop `notifications`). Dimuat ulang saat push masuk
  * (pesan dari public/sw.js, ±2-5 detik setelah kejadian) dan setiap 30 detik.
  */
-export function NotificationBell() {
+// Di-memo agar tidak ikut render ulang bersama halaman (mis. saat mengetik di input pencarian);
+// tetap diperbarui saat prop `notifications` berubah karena membaca usePage().
+export const NotificationBell = memo(function NotificationBell() {
     const feed = usePage<SharedData>().props.notifications;
 
     usePoll(POLL_INTERVAL, { only: ['notifications'] });
@@ -39,4 +41,4 @@ export function NotificationBell() {
         router.post(route('notifications.read-all'), {}, { preserveScroll: true, preserveState: true, only: ['notifications'] });
 
     return <NotificationMenu notifications={feed.items} unreadCount={feed.unread_count} onSelect={open} onMarkAllRead={markAllRead} />;
-}
+});

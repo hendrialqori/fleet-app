@@ -10,6 +10,7 @@ const SOUND_KEY = '/__push-sound';
 
 export const PUSH_SOUNDS = [
     { value: 'discord', label: 'Discord', src: '/discord-notification.mp3' },
+    { value: 'apple-pay', label: 'Apple Pay', src: '/apple-pay-sound-effect.mp3' },
     { value: 'system', label: 'Bawaan sistem', src: null },
 ] as const;
 

@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Support\WebPush;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
@@ -43,18 +42,15 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
-
-        return array_merge(parent::share($request), [
+        return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => fn () => $this->auth($request),
             // Kunci publik VAPID untuk berlangganan notifikasi browser; null bila Web Push belum diatur
             'push' => fn () => ['public_key' => $request->user() && WebPush::enabled() ? WebPush::publicKey() : null],
             // Menu lonceng; dimuat ulang sendiri dengan only: ['notifications'] (lihat NotificationBell)
             'notifications' => fn () => $this->notifications($request),
-        ]);
+        ];
     }
 
     /**

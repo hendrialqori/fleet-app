@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Plus, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ActivityLogSheet } from '@/components/activity-log-sheet';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -72,7 +72,9 @@ export default function Page({ drivers, counts, filters: activeFilters }: PagePr
         }
     };
 
-    const confirmAction = (action: DriverAction, driver: Driver) => confirmDialog.open({ action, driver });
+    // useCallback: DriverTable di-memo, jadi callback-nya harus stabil
+    const openConfirm = confirmDialog.open;
+    const confirmAction = useCallback((action: DriverAction, driver: Driver) => openConfirm({ action, driver }), [openConfirm]);
 
     // Dialog konfirmasi tetap terbuka dengan spinner sampai request selesai
     const visitOptions = {

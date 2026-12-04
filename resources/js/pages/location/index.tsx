@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { MapPin, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -62,9 +62,14 @@ export default function Page({ locations, filters: activeFilters }: PageProps) {
         }
     };
 
-    // Lokasi yang masih dipakai langsung dijelaskan, tanpa konfirmasi hapus
-    const requestDelete = (location: Location) =>
-        location.vehicles_count > 0 ? blockedDialog.open(inUseMessage(location)) : deleteDialog.open(location);
+    // Lokasi yang masih dipakai langsung dijelaskan, tanpa konfirmasi hapus.
+    // useCallback: LocationTable di-memo, jadi callback-nya harus stabil
+    const openBlocked = blockedDialog.open;
+    const openDelete = deleteDialog.open;
+    const requestDelete = useCallback(
+        (location: Location) => (location.vehicles_count > 0 ? openBlocked(inUseMessage(location)) : openDelete(location)),
+        [openBlocked, openDelete],
+    );
 
     // Server tetap menolak jika lokasi ternyata sudah dipakai (mis. kendaraan ditambahkan dari tab lain)
     const deleteLocation = (location: Location) =>

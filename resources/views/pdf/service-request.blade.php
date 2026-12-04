@@ -24,7 +24,7 @@
         .section-title { font-size: 11px; font-weight: bold; letter-spacing: 0.6px; margin: 18px 0 7px; }
         .complaint { min-height: 110px; font-size: 12.5px; line-height: 1.5; }
         .checkbox { width: 13px; height: 13px; vertical-align: middle; margin-right: 6px; }
-        .service-type { display: inline-block; margin-right: 22px; font-size: 12.5px; }
+        .service-types td { width: 33.33%; padding: 5px 8px 5px 0; font-size: 12.5px; vertical-align: middle; }
         /* Kedua kotak berisi dua baris setinggi ikon (34px) dengan padding sama, jadi tingginya sama */
         .sign-box { border-radius: 8px; padding: 20px 16px; }
         .sign-box td { vertical-align: middle; }
@@ -84,11 +84,23 @@
 
     <div class="section-title">JENIS SERVICE YANG DIAJUKAN</div>
     <div class="box">
-        @forelse ($serviceTypes as $type)
-            <span class="service-type"><img src="{{ $checkbox }}" alt="" class="checkbox">{{ $type }}</span>
-        @empty
+        @if ($serviceTypes === [])
             <span class="muted">Tidak ada jenis service yang dipilih</span>
-        @endforelse
+        @else
+            {{-- Grid 3 kolom: rata kiri per kolom dan berjarak antarbaris, walau semua jenis dipilih --}}
+            <table class="service-types">
+                @foreach (array_chunk($serviceTypes, 3) as $row)
+                    <tr>
+                        @foreach ($row as $type)
+                            <td><img src="{{ $checkbox }}" alt="" class="checkbox">{{ $type }}</td>
+                        @endforeach
+                        @for ($i = count($row); $i < 3; $i++)
+                            <td></td>
+                        @endfor
+                    </tr>
+                @endforeach
+            </table>
+        @endif
     </div>
 
     <table style="margin-top: 4px;">

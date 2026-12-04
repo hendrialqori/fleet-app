@@ -62,14 +62,34 @@ class ServiceRequestController extends Controller
                 'completed_at' => $item->completed_at?->toIso8601String(),
                 'created_at' => $item->created_at->toIso8601String(),
             ]),
-            'counts' => [
-                'all' => $filtered()->count(),
-                ServiceRequest::STATUS_PENDING => $filtered()->withStatus(ServiceRequest::STATUS_PENDING)->count(),
-                ServiceRequest::STATUS_APPROVED => $filtered()->withStatus(ServiceRequest::STATUS_APPROVED)->count(),
-                ServiceRequest::STATUS_COMPLETED => $filtered()->withStatus(ServiceRequest::STATUS_COMPLETED)->count(),
-            ],
+            // Closure: tidak dihitung saat reload sebagian (mis. polling lonceng) yang tidak memintanya
+            'counts' => fn () => $this->counts($filtered()),
             'filters' => $filters,
         ]);
+    }
+
+    /**
+     * Jumlah pengajuan per tab dalam satu query (bukan satu query per status).
+     *
+     * @param  Builder<ServiceRequest>  $query
+     * @return array<string, int>
+     */
+    private function counts(Builder $query): array
+    {
+        // Kondisi sama dengan ServiceRequest::scopeWithStatus()
+        $row = $query->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when approved_at is null then 1 else 0 end) as pending')
+            ->selectRaw('sum(case when approved_at is not null and completed_at is null then 1 else 0 end) as approved')
+            ->selectRaw('sum(case when completed_at is not null then 1 else 0 end) as completed')
+            ->first();
+
+        return [
+            'all' => (int) $row->total,
+            ServiceRequest::STATUS_PENDING => (int) $row->pending,
+            ServiceRequest::STATUS_APPROVED => (int) $row->approved,
+            ServiceRequest::STATUS_COMPLETED => (int) $row->completed,
+        ];
     }
 
     /**

@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
 import type { DriverLog } from '@/types/driver-log';
+import { photoDownloadUrl } from '../lib/download';
 import { galleryPhotos } from '../lib/photos';
 import type { DriverLogPhotoField } from '../schema/driver-log';
 
@@ -50,21 +51,32 @@ export function PhotoGalleryDialog({ log, initialKey, open, onOpenChange }: Phot
 
                 {current && <img src={current.src} alt={current.label} className="bg-muted max-h-[65vh] w-full rounded-md object-contain" />}
 
-                {photos.length > 1 && (
-                    <div className="flex items-center justify-between gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => go(-1)}>
-                            <ChevronLeft />
-                            Sebelumnya
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Unduh foto yang sedang tampil, ukuran asli */}
+                    {current && (
+                        <Button type="button" variant="outline" size="sm" asChild>
+                            <a href={photoDownloadUrl(log.id, current.key)} download>
+                                <Download />
+                                Unduh
+                            </a>
                         </Button>
-                        <span className="text-muted-foreground text-sm" aria-live="polite">
-                            {index + 1} / {photos.length}
-                        </span>
-                        <Button type="button" variant="outline" size="sm" onClick={() => go(1)}>
-                            Berikutnya
-                            <ChevronRight />
-                        </Button>
-                    </div>
-                )}
+                    )}
+                    {photos.length > 1 && (
+                        <div className="flex items-center gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={() => go(-1)}>
+                                <ChevronLeft />
+                                Sebelumnya
+                            </Button>
+                            <span className="text-muted-foreground text-sm" aria-live="polite">
+                                {index + 1} / {photos.length}
+                            </span>
+                            <Button type="button" variant="outline" size="sm" onClick={() => go(1)}>
+                                Berikutnya
+                                <ChevronRight />
+                            </Button>
+                        </div>
+                    )}
+                </div>
             </DialogContent>
         </Dialog>
     );

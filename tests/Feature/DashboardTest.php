@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\DriverLog;
@@ -7,6 +8,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -180,4 +182,28 @@ test('pending drivers are shown only to users who can activate drivers', functio
     $this->actingAs(userWithPermissions(['drivers:read']))
         ->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('pending_drivers', null));
+});
+
+test('the notification bell poll reloads only the bell without computing the dashboard sections', function () {
+    DriverLog::factory()->create(['created_at' => '2026-11-21 08:00:00']);
+    $version = app(HandleInertiaRequests::class)->version(request());
+
+    DB::enableQueryLog();
+
+    // Sama dengan usePoll di NotificationBell: router.reload({ only: ['notifications'] })
+    $this->actingAs(superAdmin())
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) $version,
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'notifications',
+        ])
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertJsonPath('props.notifications.unread_count', 0)
+        ->assertJsonMissingPath('props.logs');
+
+    $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+
+    expect($queries)->not->toContain('log_drivers')->not->toContain('activity_logs')->not->toContain('vehicles');
 });

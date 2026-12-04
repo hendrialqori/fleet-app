@@ -7,6 +7,7 @@ use App\Models\Driver;
 use App\Models\DriverLog;
 use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -36,18 +37,18 @@ class DashboardController extends Controller
      */
     public function __invoke(Request $request): Response
     {
-        $permissions = $request->user()->permissionKeys();
-        $can = fn (string $permission): bool => in_array($permission, $permissions, true);
-
+        $user = $request->user();
         $today = now()->startOfDay();
 
+        // Setiap bagian berupa closure: dihitung saat halaman dibuka, tetapi dilewati saat reload sebagian
+        // yang tidak memintanya (polling lonceng notifikasi setiap 30 detik memakai only: ['notifications'])
         return Inertia::render('dashboard', [
             'today' => $today->toDateString(),
-            'logs' => $can('driver-logs:read') ? $this->logSummary($today) : null,
-            'idle_vehicles' => $can('vehicles:read') ? $this->idleVehicles($today) : null,
-            'pending_drivers' => $can('drivers:update') ? $this->pendingDrivers() : null,
+            'logs' => fn () => $user->allows('driver-logs:read') ? $this->logSummary($today) : null,
+            'idle_vehicles' => fn () => $user->allows('vehicles:read') ? $this->idleVehicles($today) : null,
+            'pending_drivers' => fn () => $user->allows('drivers:update') ? $this->pendingDrivers() : null,
             // Aktivitas semua user & driver hanya untuk super admin
-            'recent_activity' => $request->user()->isSuperAdmin() ? $this->recentActivity() : null,
+            'recent_activity' => fn () => $user->isSuperAdmin() ? $this->recentActivity() : null,
         ]);
     }
 
@@ -82,18 +83,19 @@ class DashboardController extends Controller
      */
     private function logSummary(Carbon $today): array
     {
+        // Relasi pengemudi & kendaraan hanya dimuat untuk baris daftar "belum lengkap" di bawah, bukan untuk semua log 30 hari
         $logs = DriverLog::query()
-            ->whereDate('created_at', '>=', $today->copy()->subDays(self::CHART_DAYS - 1)->toDateString())
-            ->with(['driver:id,fullname', 'vehicle:id,plate_number'])
+            ->whereDayFrom('created_at', $today->copy()->subDays(self::CHART_DAYS - 1))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get(['id', 'driver_id', 'vehicle_id', 'created_at', ...DriverLog::PHOTO_COLUMNS]);
 
         $byDate = $logs->groupBy(fn (DriverLog $log) => $log->created_at->toDateString());
-        $todayLogs = $byDate->get($today->toDateString(), collect());
+        $todayLogs = $byDate->get($today->toDateString(), new EloquentCollection);
 
         // Log hari ini yang foto wajibnya belum lengkap (log hari sebelumnya tidak ditampilkan)
         $incomplete = $todayLogs->reject(fn (DriverLog $log) => $log->isComplete());
+        $incompleteList = $incomplete->take(self::LIST_LIMIT)->load(['driver:id,fullname', 'vehicle:id,plate_number']);
 
         return [
             'summary' => [
@@ -113,7 +115,7 @@ class DashboardController extends Controller
                 return ['date' => $date, 'complete' => $complete, 'incomplete' => $dayLogs->count() - $complete];
             }),
             'incomplete' => [
-                'data' => $incomplete->take(self::LIST_LIMIT)->map(fn (DriverLog $log) => [
+                'data' => $incompleteList->map(fn (DriverLog $log) => [
                     'id' => $log->id,
                     'date' => $log->created_at->toDateString(),
                     'created_at' => $log->created_at->toIso8601String(),
@@ -137,7 +139,7 @@ class DashboardController extends Controller
         $startedDriving = fn (Builder $log) => $log->whereNotNull('odometer_start_photo');
 
         $idle = Vehicle::query()
-            ->whereDoesntHave('driverLogs', fn (Builder $log) => $startedDriving($log)->whereDate('created_at', $today->toDateString()));
+            ->whereDoesntHave('driverLogs', fn (Builder $log) => $startedDriving($log)->whereDayBetween('created_at', $today));
 
         $vehicles = (clone $idle)
             // Terakhir dipakai = log terakhir dengan foto odometer awal

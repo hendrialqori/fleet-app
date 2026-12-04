@@ -28,9 +28,7 @@ class FindingReportController extends Controller
         $filters = $request->filters();
 
         $reports = FindingReport::query()
-            ->when($filters['from'] !== null, fn (Builder $query) => $query
-                ->whereDate('created_at', '>=', $filters['from'])
-                ->whereDate('created_at', '<=', $filters['to'] ?? $filters['from']))
+            ->when($filters['from'] !== null, fn (Builder $query) => $query->whereDayBetween('created_at', $filters['from'], $filters['to']))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['id', 'file_path', 'created_at'])
@@ -49,11 +47,12 @@ class FindingReportController extends Controller
                 'created_at' => $report->created_at?->toIso8601String(),
             ]),
             'filters' => $filters,
+            // Closure: tidak dihitung saat reload sebagian (filter, polling lonceng) yang tidak memintanya
             // Belum ada laporan sama sekali (bukan karena filter tanggal)
-            'has_reports' => FindingReport::query()->exists(),
+            'has_reports' => fn () => FindingReport::query()->exists(),
             // Pilihan di form temuan (isi PDF berupa teks, jadi cukup nama/no polisi)
-            'vehicles' => Vehicle::orderBy('plate_number')->pluck('plate_number'),
-            'drivers' => Driver::orderBy('fullname')->pluck('fullname'),
+            'vehicles' => fn () => Vehicle::orderBy('plate_number')->pluck('plate_number'),
+            'drivers' => fn () => Driver::orderBy('fullname')->pluck('fullname'),
         ]);
     }
 

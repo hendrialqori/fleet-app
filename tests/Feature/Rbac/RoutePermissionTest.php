@@ -24,6 +24,7 @@ dataset('protected routes', [
     'driver log create' => ['post', fn () => '/driver-logs', 'driver-logs:create'],
     'driver log update' => ['put', fn () => '/driver-logs/'.DriverLog::factory()->create()->id, 'driver-logs:update'],
     'driver log delete' => ['delete', fn () => '/driver-logs/'.DriverLog::factory()->create()->id, 'driver-logs:delete'],
+    'driver log photo download' => ['get', fn () => '/driver-logs/'.DriverLog::factory()->create()->id.'/photos/odometer_end', 'driver-logs:read'],
     'finding report list' => ['get', fn () => '/finding-reports', 'finding-reports:read'],
     'finding report create' => ['post', fn () => '/finding-reports', 'finding-reports:create'],
     'finding report delete' => ['delete', fn () => '/finding-reports/'.FindingReport::factory()->create()->id, 'finding-reports:delete'],

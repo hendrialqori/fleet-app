@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 
 import { getPushSound, playPushSound } from '@/lib/push-sound';
 
@@ -6,7 +6,7 @@ import { getPushSound, playPushSound } from '@/lib/push-sound';
  * Memutar suara notifikasi pilihan user saat public/sw.js menerima push dan mengirim pesan ke tab ini.
  * Tidak menampilkan apa pun; dipasang sekali di AppMainLayout.
  */
-export function PushSoundPlayer() {
+export const PushSoundPlayer = memo(function PushSoundPlayer() {
     useEffect(() => {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
@@ -21,4 +21,4 @@ export function PushSoundPlayer() {
     }, []);
 
     return null;
-}
+});

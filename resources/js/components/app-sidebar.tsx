@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Bell, ChartSpline, ClipboardList, FileSearch, KeyRound, MapPin, Truck, UserRound, Users, Wrench } from 'lucide-react';
+import { Bell, ChartSpline, ClipboardList, FileSearch, KeyRound, MapPin, Truck, UserCog, UserRound, Users, Wrench } from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain, type NavSection } from '@/components/nav-main';
@@ -22,7 +22,7 @@ import type { PermissionKey } from '@/lib/permissions';
 const SECTIONS: NavSection[] = [
     {
         title: null,
-        items: [{ title: 'Dashboard', url: '/dashboard', icon: ChartSpline }],
+        items: [{ title: 'Beranda', url: '/dashboard', icon: ChartSpline }],
     },
     {
         title: 'Laporan',
@@ -43,14 +43,17 @@ const SECTIONS: NavSection[] = [
     {
         title: 'Hak Akses',
         items: [
-            { title: 'Users', url: '/users', icon: Users },
-            { title: 'Permission', url: '/permissions', icon: KeyRound },
+            { title: 'Pengguna', url: '/users', icon: Users },
+            { title: 'Peran & Izin', url: '/permissions', icon: KeyRound },
         ],
     },
     {
         // Pengaturan milik user sendiri; tampil untuk semua user
         title: 'Pengaturan',
-        items: [{ title: 'Notifikasi', url: '/settings/notifications', icon: Bell }],
+        items: [
+            { title: 'Profil', url: '/settings/profile', icon: UserCog },
+            { title: 'Notifikasi', url: '/settings/notifications', icon: Bell },
+        ],
     },
 ];
 
@@ -67,7 +70,9 @@ const READ_PERMISSION_BY_URL: Record<string, PermissionKey> = {
     '/permissions': 'permissions:read',
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+// Di-memo: AppMainLayout dirender ulang bersama halamannya (mis. setiap ketikan di input pencarian),
+// sedangkan sidebar hanya perlu berubah saat permission (props Inertia) berubah.
+export const AppSidebar = React.memo(function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { can } = usePermission();
 
     // Sembunyikan menu tanpa permission read, lalu seksi yang menunya habis tersaring
@@ -84,12 +89,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild tooltip="Fleet App">
                             <Link href="/dashboard">
-                                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/5">
-                                    <img src="/pb1.png" alt="Logo CV. Putra Borneo Satu" className="size-full object-contain" />
-                                </div>
+                                {/* Logo aplikasi sudah berbentuk ikon kotak membulat, jadi tidak perlu bingkai */}
+                                <img src="/fleet.png" alt="Logo Fleet App" className="aspect-square size-8 shrink-0 rounded-lg object-contain" />
                                 <div className="grid flex-1 text-left leading-tight">
-                                    <span className="font-heading truncate text-sm font-semibold">CV. Putra Borneo Satu</span>
-                                    <span className="text-muted-foreground truncate text-xs font-medium">Fleet App</span>
+                                    <span className="font-heading truncate text-sm font-semibold">Fleet App</span>
+                                    <span className="text-muted-foreground truncate text-xs font-medium">Putra Borneo Satu</span>
                                 </div>
                             </Link>
                         </SidebarMenuButton>
@@ -107,4 +111,4 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarRail />
         </Sidebar>
     );
-}
+});

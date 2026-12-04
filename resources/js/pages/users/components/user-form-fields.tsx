@@ -4,7 +4,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { Input } from "@/components/ui/input";
 import type { Role } from "@/types/rbac";
 import { type UserFormField } from "../schema/user";
-import { PasswordStrengthMeter } from "./password-strength";
+import { PasswordStrengthMeter } from "@/components/password-strength";
 
 export type UserFields = {
    name: string;

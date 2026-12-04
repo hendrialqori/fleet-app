@@ -79,3 +79,5 @@ export function useActivityLogs(url: string | null) {
         loadMore: () => load(state.page + 1),
     };
 }
+
+export type ActivityLogsState = ReturnType<typeof useActivityLogs>;

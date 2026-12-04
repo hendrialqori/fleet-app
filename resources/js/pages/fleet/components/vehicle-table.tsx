@@ -1,4 +1,5 @@
 import { Truck } from 'lucide-react';
+import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
 import { PhotoAvatar } from '@/components/photo-avatar';
@@ -16,7 +17,9 @@ type VehicleTableProps = {
 
 const COLUMNS = [{ label: 'Kendaraan' }, { label: 'Lokasi' }, { label: 'Dibuat' }, { label: 'Aksi', className: 'text-right' }];
 
-export function VehicleTable({ vehicles, onEdit, onDelete, onPreviewPhoto }: VehicleTableProps) {
+// Di-memo: tidak render ulang saat input pencarian diketik atau dialog di halaman dibuka/ditutup;
+// callback dari halaman harus stabil (mis. `dialog.open` dari useDialogState atau useCallback).
+export const VehicleTable = memo(function VehicleTable({ vehicles, onEdit, onDelete, onPreviewPhoto }: VehicleTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -53,4 +56,4 @@ export function VehicleTable({ vehicles, onEdit, onDelete, onPreviewPhoto }: Veh
             ))}
         </ListTable>
     );
-}
+});
