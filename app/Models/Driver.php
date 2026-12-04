@@ -51,7 +51,7 @@ class Driver extends Authenticatable
 
     /**
      * Permission driver di PWA ("{resource}:{action}", dikirim di respons login & /me).
-     * Semua driver bisa mengajukan service; supervisor driver juga bisa meng-approve pengajuan driver lain.
+     * Semua driver bisa mengajukan service; supervisor driver juga bisa meng-approve pengajuan driver biasa (pengajuan supervisor diputuskan admin).
      * Aturan per pengajuan (pemilik, status) tetap dicek server di ServiceRequest::denialFor().
      *
      * @var list<string>

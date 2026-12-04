@@ -1,4 +1,4 @@
-import { BadgeCheck, BellRing, CheckCheck, ClipboardList, FileText, ImageOff, Info, UserCheck, Wrench, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, BellRing, CheckCheck, CircleX, ClipboardList, FileText, ImageOff, Info, UserCheck, Wrench, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -14,9 +14,10 @@ const TYPE_STYLES: Record<NotificationType, { icon: LucideIcon; className: strin
     driver_log_incomplete: { icon: ImageOff, className: 'bg-amber-50 text-amber-600' },
     driver_pending: { icon: UserCheck, className: 'bg-violet-50 text-violet-600' },
     finding_report: { icon: FileText, className: 'bg-blue-50 text-blue-600' },
-    // Warna mengikuti status di halaman Pengajuan Service: menunggu approve (kuning), disetujui (hijau)
+    // Warna mengikuti status di halaman Pengajuan Service: menunggu approve (kuning), disetujui (hijau), ditolak (merah)
     service_request_created: { icon: Wrench, className: 'bg-amber-50 text-amber-600' },
     service_request_approved: { icon: BadgeCheck, className: 'bg-emerald-50 text-emerald-600' },
+    service_request_rejected: { icon: CircleX, className: 'bg-red-50 text-red-600' },
     info: { icon: Info, className: 'bg-muted text-muted-foreground' },
 };
 

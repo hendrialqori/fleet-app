@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\ServiceRequest;
 
+use App\Models\ServiceRequestPhoto;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Validator;
 
 /**
- * "Isi jam pulang & selesaikan": hanya pengaju, setelah di-approve dan sebelum selesai.
+ * "Isi jam pulang & selesaikan": hanya pengaju, setelah di-approve dan sebelum selesai, dengan minimal 1 foto bukti service.
  * Jam pulang berupa tanggal + jam karena kendaraan bisa menginap di bengkel.
  */
 class CompleteServiceRequestRequest extends ServiceRequestActionRequest
@@ -46,6 +48,22 @@ class CompleteServiceRequestRequest extends ServiceRequestActionRequest
             'returned_at.date_format' => 'Format jam pulang tidak valid.',
             'returned_at.after_or_equal' => 'Jam pulang tidak boleh sebelum jam pergi atau tanggal service.',
             'returned_at.before_or_equal' => 'Jam pulang tidak boleh di masa depan.',
+        ];
+    }
+
+    /**
+     * Minimal satu foto bukti service sebelum menyelesaikan.
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if (! $this->serviceRequest()->photos()->where('type', ServiceRequestPhoto::TYPE_PROOF)->exists()) {
+                    $validator->errors()->add('proof_photos', 'Upload minimal 1 foto bukti service sebelum menyelesaikan.');
+                }
+            },
         ];
     }
 

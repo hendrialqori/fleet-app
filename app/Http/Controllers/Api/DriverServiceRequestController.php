@@ -5,37 +5,52 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest\ApproveServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\CompleteServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\DeleteServiceRequestPhotoRequest;
 use App\Http\Requests\ServiceRequest\DeleteServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\DownloadServiceRequestPdfRequest;
+use App\Http\Requests\ServiceRequest\RejectServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestIndexRequest;
 use App\Http\Requests\ServiceRequest\ServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\StoreServiceRequestPhotoRequest;
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\User;
 use App\Notifications\Driver\ServiceRequestApprovedForDriver;
+use App\Notifications\Driver\ServiceRequestRejectedForDriver;
 use App\Notifications\Driver\ServiceRequestSubmitted;
 use App\Notifications\ServiceRequestApproved;
 use App\Notifications\ServiceRequestCreated;
+use App\Notifications\ServiceRequestRejected;
 use App\Support\ServiceRequestPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
  * Pengajuan service kendaraan untuk aplikasi PWA driver: daftar, detail, ajukan, ubah/hapus
- * (selama belum di-approve), approve (supervisor driver), dan selesaikan.
+ * (selama belum di-approve), approve & tolak (supervisor driver), selesaikan, serta tambah/hapus foto
+ * dokumentasi & bukti service.
  */
 class DriverServiceRequestController extends Controller
 {
     private const PER_PAGE = 20;
 
     /**
-     * Relasi yang dibutuhkan serviceRequestData().
+     * Relasi yang dibutuhkan serviceRequestData() di daftar (foto hanya dihitung).
      *
      * @var list<string>
      */
-    private const RELATIONS = ['vehicle:id,plate_number,brand_model', 'driver:id,fullname'];
+    private const RELATIONS = ['vehicle:id,plate_number,brand_model', 'driver:id,fullname,position'];
+
+    /**
+     * Relasi untuk respons satu pengajuan (detail & hasil aksi), termasuk fotonya.
+     *
+     * @var list<string>
+     */
+    private const DETAIL_RELATIONS = [...self::RELATIONS, 'photos'];
 
     /**
      * Pilihan jenis service untuk checkbox form, urut seperti ServiceRequest::SERVICE_TYPES.
@@ -48,20 +63,25 @@ class DriverServiceRequestController extends Controller
     }
 
     /**
-     * Pengajuan saya (terbaru dulu), atau untuk supervisor ?scope=approval:
-     * pengajuan driver lain yang belum di-approve (terlama dulu).
+     * Pengajuan saya (terbaru dulu), atau untuk supervisor ?scope=approval: pengajuan driver biasa yang
+     * belum diputuskan (terlama dulu), ?scope=approval-history: pengajuan driver biasa yang sudah
+     * diputuskan oleh siapa pun (keputusan terbaru dulu). Pengajuan supervisor driver tidak ikut:
+     * hanya admin yang memutuskannya.
      */
     public function index(ServiceRequestIndexRequest $request): JsonResponse
     {
         $driver = $request->driver();
 
-        $query = ServiceRequest::query()->with(self::RELATIONS);
+        $query = ServiceRequest::query()->with(self::RELATIONS)->withCount([
+            'photos as documentation_photos_count' => fn ($photos) => $photos->where('type', ServiceRequestPhoto::TYPE_DOCUMENTATION),
+            'photos as proof_photos_count' => fn ($photos) => $photos->where('type', ServiceRequestPhoto::TYPE_PROOF),
+        ]);
 
-        if ($request->scope() === ServiceRequestIndexRequest::SCOPE_APPROVAL) {
-            $query->pending()->where('driver_id', '!=', $driver->id)->orderBy('created_at')->orderBy('id');
-        } else {
-            $query->ownedBy($driver)->orderByDesc('service_date')->orderByDesc('id');
-        }
+        match ($request->scope()) {
+            ServiceRequestIndexRequest::SCOPE_APPROVAL => $query->pending()->forSupervisorApproval()->orderBy('created_at')->orderBy('id'),
+            ServiceRequestIndexRequest::SCOPE_APPROVAL_HISTORY => $query->decided()->forSupervisorApproval()->latestDecision(),
+            default => $query->ownedBy($driver)->orderByDesc('service_date')->orderByDesc('id'),
+        };
 
         $page = $query->paginate(self::PER_PAGE)->withQueryString();
 
@@ -82,31 +102,45 @@ class DriverServiceRequestController extends Controller
         /** @var Driver $driver */
         $driver = $request->user('driver');
 
-        $item = ServiceRequest::query()->with(self::RELATIONS)->visibleTo($driver)->findOrFail($serviceRequest);
+        $item = ServiceRequest::query()->with(self::DETAIL_RELATIONS)->visibleTo($driver)->findOrFail($serviceRequest);
 
         return response()->json(['service_request' => $this->serviceRequestData($item)]);
     }
 
+    /**
+     * Ajukan service, sekaligus foto dokumentasi awal (multipart documentation_photos[]) agar
+     * supervisor yang dinotifikasi langsung melihat fotonya.
+     */
     public function store(ServiceRequestRequest $request): JsonResponse
     {
         /** @var Driver $driver */
         $driver = $request->user('driver');
 
-        $item = ServiceRequest::create([...$request->serviceRequestData(), 'driver_id' => $driver->id]);
+        $item = DB::transaction(function () use ($request, $driver) {
+            $item = ServiceRequest::create([...$request->serviceRequestData(), 'driver_id' => $driver->id]);
+
+            foreach ($request->documentationPhotos() as $photo) {
+                $item->addPhoto(ServiceRequestPhoto::TYPE_DOCUMENTATION, $photo);
+            }
+
+            return $item;
+        });
 
         // Beri tahu admin (lonceng + notifikasi browser, lewat queue) bahwa ada pengajuan yang menunggu approve
         Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestCreated($item));
-        // ... dan supervisor driver di PWA (kecuali pengajunya sendiri)
-        Notification::send(Driver::activeSupervisors()->whereKeyNot($driver->id)->get(), new ServiceRequestSubmitted($item));
+        // ... dan supervisor driver di PWA, kecuali pengajuan supervisor (hanya admin yang memutuskannya)
+        if (! $driver->isSupervisor()) {
+            Notification::send(Driver::activeSupervisors()->get(), new ServiceRequestSubmitted($item));
+        }
 
-        return response()->json(['service_request' => $this->serviceRequestData($item->load(self::RELATIONS))], 201);
+        return response()->json(['service_request' => $this->serviceRequestData($item->load(self::DETAIL_RELATIONS))], 201);
     }
 
     public function update(ServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
     {
         $serviceRequest->update($request->serviceRequestData());
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::DETAIL_RELATIONS))]);
     }
 
     public function destroy(DeleteServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
@@ -124,7 +158,21 @@ class DriverServiceRequestController extends Controller
         // Pengaju di PWA tahu pengajuannya disetujui (pengajunya bisa sudah dihapus)
         $serviceRequest->driver?->notify(new ServiceRequestApprovedForDriver($serviceRequest));
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::DETAIL_RELATIONS))]);
+    }
+
+    /**
+     * Tolak pengajuan (final) dengan alasan; hanya supervisor driver.
+     */
+    public function reject(RejectServiceRequestRequest $request, ServiceRequest $serviceRequest): JsonResponse
+    {
+        $serviceRequest->reject($request->driver(), $request->reason());
+
+        Notification::send(User::allowedTo('service-requests:read')->get(), new ServiceRequestRejected($serviceRequest));
+        // Pengaju di PWA tahu pengajuannya ditolak beserta alasannya (pengajunya bisa sudah dihapus)
+        $serviceRequest->driver?->notify(new ServiceRequestRejectedForDriver($serviceRequest));
+
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::DETAIL_RELATIONS))]);
     }
 
     /**
@@ -142,17 +190,67 @@ class DriverServiceRequestController extends Controller
     {
         $serviceRequest->complete($request->returnedAt());
 
-        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::RELATIONS))]);
+        return response()->json(['service_request' => $this->serviceRequestData($serviceRequest->load(self::DETAIL_RELATIONS))]);
+    }
+
+    /**
+     * Upload satu foto dokumentasi atau bukti service (disimpan sebagai WebP terkompres).
+     */
+    public function storePhoto(StoreServiceRequestPhotoRequest $request, ServiceRequest $serviceRequest): JsonResponse
+    {
+        $photo = DB::transaction(function () use ($request, $serviceRequest) {
+            // Kunci baris pengajuan agar dua upload bersamaan tidak melewati batas foto
+            ServiceRequest::whereKey($serviceRequest->id)->lockForUpdate()->first();
+            $request->ensureBelowLimit();
+
+            return $serviceRequest->addPhoto($request->photoType(), $request->photo());
+        });
+
+        return response()->json(['photo' => ['type' => $photo->type, ...$photo->toData()]], 201);
+    }
+
+    /**
+     * Hapus satu foto (filenya ikut terhapus).
+     */
+    public function destroyPhoto(DeleteServiceRequestPhotoRequest $request, ServiceRequest $serviceRequest, ServiceRequestPhoto $photo): JsonResponse
+    {
+        $photo->delete();
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * Data satu pengajuan. `photos` (dikelompokkan per jenis) hanya ada jika relasinya dimuat (detail &
+     * hasil aksi); daftar hanya membawa `photo_counts`.
+     *
+     * @return array<string, mixed>
+     */
+    private function serviceRequestData(ServiceRequest $item): array
+    {
+        $loaded = $item->relationLoaded('photos');
+
+        return [
+            ...$this->baseData($item),
+            'photo_counts' => [
+                ServiceRequestPhoto::TYPE_DOCUMENTATION => $loaded
+                    ? $item->photos->where('type', ServiceRequestPhoto::TYPE_DOCUMENTATION)->count()
+                    : (int) $item->documentation_photos_count,
+                ServiceRequestPhoto::TYPE_PROOF => $loaded
+                    ? $item->photos->where('type', ServiceRequestPhoto::TYPE_PROOF)->count()
+                    : (int) $item->proof_photos_count,
+            ],
+            ...($loaded ? ['photos' => $item->photosByType()] : []),
+        ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function serviceRequestData(ServiceRequest $item): array
+    private function baseData(ServiceRequest $item): array
     {
         return [
             'id' => $item->id,
-            // pending | approved | completed
+            // pending | approved | completed | rejected
             'status' => $item->status(),
             'plate_number' => $item->plate_number,
             'vehicle' => $item->vehicle ? [
@@ -160,20 +258,26 @@ class DriverServiceRequestController extends Controller
                 'plate_number' => $item->vehicle->plate_number,
                 'brand_model' => $item->vehicle->brand_model,
             ] : null,
-            'driver' => $item->driver ? ['id' => $item->driver->id, 'fullname' => $item->driver->fullname] : null,
+            // position: pengajuan "supervisor-driver" hanya diputuskan admin (PWA menyembunyikan Approve & Tolak)
+            'driver' => $item->driver ? ['id' => $item->driver->id, 'fullname' => $item->driver->fullname, 'position' => $item->driver->position] : null,
             'service_date' => $item->service_date->toDateString(),
             'departed_at' => $item->departed_at?->toIso8601String(),
             'returned_at' => $item->returned_at?->toIso8601String(),
             'workshop_name' => $item->workshop_name,
             'complaint' => $item->complaint,
             'service_types' => array_map(
-                fn (string $type) => ['value' => $type, 'label' => ServiceRequest::SERVICE_TYPES[$type] ?? $type],
+                fn (string $type) => ['value' => $type, 'label' => ServiceRequest::serviceTypeLabel($type)],
                 $item->service_types ?? [],
             ),
             'approved_at' => $item->approved_at?->toIso8601String(),
             'approver_name' => $item->approver_name,
             // Asal approval: "supervisor" (driver di PWA) atau "admin" (user di admin app); null jika belum
             'approver_role' => $item->approver_role,
+            'rejected_at' => $item->rejected_at?->toIso8601String(),
+            'rejection_reason' => $item->rejection_reason,
+            'rejector_name' => $item->rejector_name,
+            // "supervisor" | "admin"; null jika tidak ditolak
+            'rejector_role' => $item->rejector_role,
             'completed_at' => $item->completed_at?->toIso8601String(),
             'created_at' => $item->created_at->toIso8601String(),
             'updated_at' => $item->updated_at->toIso8601String(),

@@ -4,20 +4,26 @@ namespace App\Http\Requests\ServiceRequest;
 
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\Vehicle;
 use App\Support\PlateNumber;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
  * Buat (POST) dan ubah (PUT) pengajuan service dari aplikasi PWA. Ubah hanya oleh pengaju
  * selama belum di-approve, dan mengganti seluruh isi form (field opsional yang tidak dikirim dikosongkan).
+ * POST boleh multipart dengan documentation_photos[] (foto dokumentasi awal); PUT tidak mengubah foto,
+ * foto diubah lewat endpoint /photos.
  */
 class ServiceRequestRequest extends FormRequest
 {
+    use ValidatesServiceRequestPhoto;
+
     public function authorize(): Response
     {
         $serviceRequest = $this->route('serviceRequest');
@@ -45,6 +51,10 @@ class ServiceRequestRequest extends FormRequest
             'complaint' => ['required', 'string', 'max:2000'],
             'service_types' => ['nullable', 'array'],
             'service_types.*' => ['distinct', Rule::in(array_keys(ServiceRequest::SERVICE_TYPES))],
+            ...($this->isCreating() ? [
+                'documentation_photos' => ['nullable', 'array', 'max:'.ServiceRequestPhoto::MAX_PER_TYPE],
+                'documentation_photos.*' => ['required', ...$this->photoFileRules()],
+            ] : []),
         ];
     }
 
@@ -66,7 +76,26 @@ class ServiceRequestRequest extends FormRequest
             'service_types.array' => 'Jenis service tidak valid.',
             'service_types.*.distinct' => 'Jenis service tidak boleh dobel.',
             'service_types.*.in' => 'Jenis service tidak valid.',
+            'documentation_photos.array' => 'Foto dokumentasi tidak valid.',
+            'documentation_photos.max' => $this->photoLimitMessage(ServiceRequestPhoto::TYPE_DOCUMENTATION),
+            'documentation_photos.*.required' => 'Foto dokumentasi tidak valid.',
+            ...$this->photoFileMessages('documentation_photos.*'),
         ];
+    }
+
+    /**
+     * Foto dokumentasi yang dikirim saat membuat pengajuan (kosong untuk PUT).
+     *
+     * @return list<UploadedFile>
+     */
+    public function documentationPhotos(): array
+    {
+        return $this->isCreating() ? array_values($this->validated('documentation_photos') ?? []) : [];
+    }
+
+    private function isCreating(): bool
+    {
+        return ! $this->route('serviceRequest') instanceof ServiceRequest;
     }
 
     /**

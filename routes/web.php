@@ -77,17 +77,26 @@ Route::middleware('auth')->group(function () {
         ->middleware('permission:driver-logs:read')
         ->name('driver-logs.photos.download');
 
-    // Pengajuan service kendaraan: dibuat driver dari PWA; di sini daftar, approve & hapus
+    // Pengajuan service kendaraan: dibuat driver dari PWA; di sini daftar, approve, tolak & hapus
     Route::get('service-requests', [ServiceRequestController::class, 'index'])
         ->middleware('permission:service-requests:read')
         ->name('service-requests.index');
     Route::post('service-requests/{serviceRequest}/approval', [ServiceRequestController::class, 'approve'])
         ->middleware('permission:service-requests:approve')
         ->name('service-requests.approve');
+    // Menolak memakai izin approve (izin memutuskan pengajuan)
+    Route::post('service-requests/{serviceRequest}/rejection', [ServiceRequestController::class, 'reject'])
+        ->middleware('permission:service-requests:approve')
+        ->name('service-requests.reject');
     // PDF formulir pengajuan yang sudah selesai; siapa pun yang bisa melihat daftar boleh mengunduh
     Route::get('service-requests/{serviceRequest}/pdf', [ServiceRequestController::class, 'pdf'])
         ->middleware('permission:service-requests:read')
         ->name('service-requests.pdf');
+    // Unduh foto dokumentasi / bukti service ukuran penuh; {photo} harus milik pengajuan itu
+    Route::get('service-requests/{serviceRequest}/photos/{photo}', [ServiceRequestController::class, 'downloadPhoto'])
+        ->middleware('permission:service-requests:read')
+        ->scopeBindings()
+        ->name('service-requests.photos.download');
     Route::delete('service-requests/{serviceRequest}', [ServiceRequestController::class, 'destroy'])
         ->middleware('permission:service-requests:delete')
         ->name('service-requests.destroy');

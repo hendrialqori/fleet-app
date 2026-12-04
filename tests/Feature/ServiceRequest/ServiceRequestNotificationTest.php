@@ -2,6 +2,7 @@
 
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\Vehicle;
 use App\Notifications\Channels\WebPushChannel;
 use App\Notifications\Driver\ServiceRequestApprovedForDriver;
@@ -102,6 +103,7 @@ test('editing, deleting, updating items and completing a request do not notify',
     $pending = ServiceRequest::factory()->for($this->driver)->create();
     $toDelete = ServiceRequest::factory()->for($this->driver)->create();
     $approved = ServiceRequest::factory()->for($this->driver)->approved($this->supervisor)->create();
+    ServiceRequestPhoto::factory()->proof()->for($approved)->create();
 
     $this->withToken(DriverToken::issue($this->driver)['token']);
     $this->putJson("/api/driver/service-requests/{$pending->id}", [

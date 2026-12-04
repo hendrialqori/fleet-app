@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Storage;
@@ -30,7 +31,13 @@ dataset('protected routes', [
     'finding report delete' => ['delete', fn () => '/finding-reports/'.FindingReport::factory()->create()->id, 'finding-reports:delete'],
     'service request list' => ['get', fn () => '/service-requests', 'service-requests:read'],
     'service request approve' => ['post', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id.'/approval', 'service-requests:approve'],
+    'service request reject' => ['post', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id.'/rejection', 'service-requests:approve'],
     'service request pdf' => ['get', fn () => '/service-requests/'.ServiceRequest::factory()->completed()->create()->id.'/pdf', 'service-requests:read'],
+    'service request photo download' => ['get', function () {
+        $photo = ServiceRequestPhoto::factory()->create();
+
+        return "/service-requests/{$photo->service_request_id}/photos/{$photo->id}";
+    }, 'service-requests:read'],
     'service request delete' => ['delete', fn () => '/service-requests/'.ServiceRequest::factory()->create()->id, 'service-requests:delete'],
     'vehicle list' => ['get', fn () => '/vehicles', 'vehicles:read'],
     'vehicle create' => ['post', fn () => '/vehicles', 'vehicles:create'],

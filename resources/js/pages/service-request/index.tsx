@@ -15,11 +15,14 @@ import AppMainLayout from '@/layouts/app/app-main-layout';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/pagination';
+import type { SubmitHelpers } from '@/types/rbac';
 import type { ServiceRequest } from '@/types/service-request';
+import { RejectDialog } from './components/reject-dialog';
 import { ServiceRequestDetailDialog } from './components/service-request-detail-dialog';
 import { ServiceRequestTable } from './components/service-request-table';
 import { useServiceRequestFilters } from './hooks/use-service-request-filters';
 import { STATUS_TABS, type ServiceRequestFilters, type StatusTab } from './lib/filters';
+import type { RejectFormValues } from './schema/reject';
 
 type PageProps = {
     requests: Paginated<ServiceRequest>;
@@ -37,8 +40,9 @@ export default function Page({ requests, counts, filters: activeFilters }: PageP
     const [approving, setApproving] = useState(false);
     const deleteDialog = useDialogState<ServiceRequest>();
     const [deleting, setDeleting] = useState(false);
+    const rejectDialog = useDialogState<ServiceRequest>();
 
-    // Dialog detail ditutup dulu karena isinya akan berubah setelah approve.
+    // Dialog detail ditutup dulu karena isinya akan berubah setelah approve/tolak.
     // useCallback: ServiceRequestTable di-memo, jadi callback-nya harus stabil
     const closeDetail = detailDialog.close;
     const openApprove = approveDialog.open;
@@ -49,6 +53,23 @@ export default function Page({ requests, counts, filters: activeFilters }: PageP
         },
         [closeDetail, openApprove],
     );
+    const openReject = rejectDialog.open;
+    const confirmReject = useCallback(
+        (request: ServiceRequest) => {
+            closeDetail();
+            openReject(request);
+        },
+        [closeDetail, openReject],
+    );
+
+    // Server kembali ke halaman & filter yang sama setelah menolak; error validasi tampil di dialog
+    const reject = (request: ServiceRequest, values: RejectFormValues, { close, setErrors }: SubmitHelpers) =>
+        router.post(route('service-requests.reject', request.id), values, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: close,
+            onError: setErrors,
+        });
 
     // Server kembali ke halaman & filter yang sama setelah approve
     const approve = (request: ServiceRequest) =>
@@ -121,6 +142,7 @@ export default function Page({ requests, counts, filters: activeFilters }: PageP
                                     requests={requests.data}
                                     onDetail={detailDialog.open}
                                     onApprove={confirmApprove}
+                                    onReject={confirmReject}
                                     onDelete={deleteDialog.open}
                                 />
                             ) : hasNoRequests ? (
@@ -149,6 +171,16 @@ export default function Page({ requests, counts, filters: activeFilters }: PageP
                     open={detailDialog.isOpen}
                     onOpenChange={detailDialog.onOpenChange}
                     onApprove={confirmApprove}
+                    onReject={confirmReject}
+                />
+            )}
+            {rejectDialog.data && (
+                <RejectDialog
+                    key={rejectDialog.data.id}
+                    request={rejectDialog.data}
+                    open={rejectDialog.isOpen}
+                    onOpenChange={rejectDialog.onOpenChange}
+                    onSubmit={reject}
                 />
             )}
             <ConfirmDialog

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Driver\DriverLoginRequest;
 use App\Models\Driver;
+use App\Models\ServiceRequest;
 use App\Support\ActivityLogger;
 use App\Support\DriverToken;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,10 @@ class DriverAuthController extends Controller
             'photo_url' => $driver->photo ? Storage::disk('public')->url($driver->photo) : null,
             // Untuk menampilkan/menyembunyikan aksi di PWA, contoh "service-requests:approve" (Driver::permissionKeys())
             'permissions' => $driver->permissionKeys(),
+            // Badge "Perlu approve": pengajuan driver biasa yang menunggu keputusan (pengajuan supervisor diputuskan admin); null jika bukan supervisor
+            'pending_approval_count' => $driver->isSupervisor()
+                ? ServiceRequest::pending()->forSupervisorApproval()->count()
+                : null,
         ];
     }
 }

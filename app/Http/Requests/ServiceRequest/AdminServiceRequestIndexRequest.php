@@ -19,7 +19,7 @@ class AdminServiceRequestIndexRequest extends FormRequest
      *
      * @var list<string>
      */
-    public const TABS = ['all', ServiceRequest::STATUS_PENDING, ServiceRequest::STATUS_APPROVED, ServiceRequest::STATUS_COMPLETED];
+    public const TABS = ['all', ServiceRequest::STATUS_PENDING, ServiceRequest::STATUS_APPROVED, ServiceRequest::STATUS_COMPLETED, ServiceRequest::STATUS_REJECTED];
 
     /**
      * Filter dari query string tidak divalidasi ketat (halaman GET tidak di-redirect karena error);

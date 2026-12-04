@@ -10,6 +10,7 @@ export const STATUS_TABS: { value: StatusTab; label: string }[] = [
     { value: 'pending', label: 'Belum di-approve' },
     { value: 'approved', label: 'Disetujui' },
     { value: 'completed', label: 'Selesai' },
+    { value: 'rejected', label: 'Ditolak' },
 ];
 
 // Tampilan status di tabel & detail
@@ -17,6 +18,7 @@ export const STATUS_BADGES: Record<ServiceRequestStatus, { label: string; tone: 
     pending: { label: 'Belum di-approve', tone: 'warning' },
     approved: { label: 'Disetujui', tone: 'success' },
     completed: { label: 'Selesai', tone: 'neutral' },
+    rejected: { label: 'Ditolak', tone: 'danger' },
 };
 
 // Filter yang sedang aktif, dikirim balik oleh server sebagai prop `filters`

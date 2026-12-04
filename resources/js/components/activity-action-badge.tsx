@@ -9,6 +9,7 @@ const ACTION_LABELS: Record<string, string> = {
     login: 'Login',
     logout: 'Logout',
     approve: 'Approve',
+    reject: 'Tolak',
     complete: 'Selesai',
 };
 

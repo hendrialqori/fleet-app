@@ -7,8 +7,9 @@ Waktu dalam respons berformat ISO 8601 (zona aplikasi WIB, `Asia/Pontianak`).
 
 | `type` | Penerima | Kapan | Judul / contoh isi |
 |---|---|---|---|
-| `service_request_submitted` | Semua supervisor driver aktif, kecuali pengajunya sendiri | Driver mengirim pengajuan service | "Pengajuan service masuk" / "AMIRUDIN mengajukan service KB 8082 CG tanggal 24/11/2026. Menunggu approve." |
+| `service_request_submitted` | Semua supervisor driver aktif | Driver biasa mengirim pengajuan service (pengajuan supervisor driver tidak dikirim ke supervisor karena hanya admin yang memutuskannya) | "Pengajuan service masuk" / "AMIRUDIN mengajukan service KB 8082 CG tanggal 24/11/2026. Menunggu approve." |
 | `service_request_approved` | Driver pengaju | Pengajuan di-approve, oleh supervisor driver di PWA **atau** admin di admin app | "Pengajuan service disetujui" / "Pengajuan service KB 8082 CG tanggal 24/11/2026 di-approve oleh HENDRA." |
+| `service_request_rejected` | Driver pengaju | Pengajuan ditolak (final), oleh supervisor driver di PWA **atau** admin di admin app | "Pengajuan service ditolak" / "Pengajuan service KB 8082 CG tanggal 24/11/2026 ditolak oleh HENDRA: Mohon ajukan ke Bengkel Sinar Jaya (rekanan)." |
 
 Setiap notifikasi disimpan (untuk halaman Notifikasi) **dan** dikirim sebagai push ke semua HP driver yang berlangganan. Keduanya membawa `service_request_id`; PWA membuka detail pengajuan itu (`GET /service-requests/{id}`). Server tidak mengirim URL halaman PWA.
 

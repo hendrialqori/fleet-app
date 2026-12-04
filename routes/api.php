@@ -51,8 +51,15 @@ Route::prefix('driver')->name('api.driver.')->group(function () {
                 Route::put('{serviceRequest}', 'update')->name('update');
                 Route::delete('{serviceRequest}', 'destroy')->name('destroy');
                 Route::post('{serviceRequest}/approval', 'approve')->name('approve');
+                Route::post('{serviceRequest}/rejection', 'reject')->name('reject');
                 Route::post('{serviceRequest}/completion', 'complete')->name('complete');
                 Route::get('{serviceRequest}/pdf', 'pdf')->name('pdf');
+                // Foto dokumentasi & bukti service; {photo} harus milik pengajuan itu (selain itu 404)
+                Route::post('{serviceRequest}/photos', 'storePhoto')->name('photos.store');
+                Route::delete('{serviceRequest}/photos/{photo}', 'destroyPhoto')
+                    ->whereNumber('photo')
+                    ->scopeBindings()
+                    ->name('photos.destroy');
             });
     });
 });

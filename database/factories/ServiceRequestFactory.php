@@ -47,6 +47,24 @@ class ServiceRequestFactory extends Factory
     }
 
     /**
+     * Ditolak oleh supervisor-driver (final).
+     */
+    public function rejected(?Driver $rejector = null, string $reason = 'Mohon ajukan ke bengkel rekanan.'): static
+    {
+        return $this->state(function () use ($rejector, $reason) {
+            $rejector ??= Driver::factory()->supervisor()->create();
+
+            return [
+                'rejected_at' => now(),
+                'rejection_reason' => $reason,
+                'rejected_by_driver_id' => $rejector->id,
+                'rejector_name' => $rejector->fullname,
+                'rejector_role' => ServiceRequest::APPROVER_SUPERVISOR,
+            ];
+        });
+    }
+
+    /**
      * Sudah di-approve dan selesai.
      */
     public function completed(): static

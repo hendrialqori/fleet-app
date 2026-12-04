@@ -9,7 +9,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Approve pengajuan service dari admin app (permission service-requests:approve di route).
- * Pengajuan yang sudah di-approve (mis. oleh supervisor di PWA) ditolak dengan error "service_request".
+ * Pengajuan yang sudah diputuskan (di-approve atau ditolak, mis. oleh supervisor di PWA) ditolak dengan error "service_request".
  */
 class AdminApproveServiceRequestRequest extends FormRequest
 {
@@ -32,10 +32,7 @@ class AdminApproveServiceRequestRequest extends FormRequest
                 $serviceRequest = $this->route('serviceRequest');
 
                 if (! $serviceRequest->isPending()) {
-                    $validator->errors()->add(
-                        'service_request',
-                        "Pengajuan ini sudah di-approve oleh {$serviceRequest->approver_name}.",
-                    );
+                    $validator->errors()->add('service_request', $serviceRequest->alreadyDecidedMessage());
                 }
             },
         ];

@@ -1,4 +1,4 @@
-import { Check, Eye, FileDown } from 'lucide-react';
+import { Check, Eye, FileDown, X } from 'lucide-react';
 import { memo } from 'react';
 
 import { ListCell, ListRow, ListTable } from '@/components/list-table';
@@ -31,12 +31,19 @@ type ServiceRequestTableProps = {
     requests: ServiceRequest[];
     onDetail: (request: ServiceRequest) => void;
     onApprove: (request: ServiceRequest) => void;
+    onReject: (request: ServiceRequest) => void;
     onDelete: (request: ServiceRequest) => void;
 };
 
 // Di-memo: tidak render ulang saat input pencarian diketik atau dialog di halaman dibuka/ditutup;
 // callback dari halaman harus stabil (mis. `dialog.open` dari useDialogState atau useCallback).
-export const ServiceRequestTable = memo(function ServiceRequestTable({ requests, onDetail, onApprove, onDelete }: ServiceRequestTableProps) {
+export const ServiceRequestTable = memo(function ServiceRequestTable({
+    requests,
+    onDetail,
+    onApprove,
+    onReject,
+    onDelete,
+}: ServiceRequestTableProps) {
     // Aksi tanpa permission tidak ditampilkan (guard mengembalikan undefined)
     const { guard } = usePermission();
 
@@ -78,13 +85,18 @@ export const ServiceRequestTable = memo(function ServiceRequestTable({ requests,
                                 label={`pengajuan ${request.plate_number} ${formatDate(request.service_date)}`}
                                 actions={[
                                     { label: 'Lihat detail', icon: <Eye />, onSelect: () => onDetail(request) },
-                                    // Approve hanya untuk pengajuan yang belum di-approve
+                                    // Approve & tolak hanya untuk pengajuan yang belum diputuskan (izin yang sama)
                                     ...(request.status === 'pending'
                                         ? [
                                               {
                                                   label: 'Approve',
                                                   icon: <Check />,
                                                   onSelect: guard('service-requests:approve', () => onApprove(request)),
+                                              },
+                                              {
+                                                  label: 'Tolak',
+                                                  icon: <X />,
+                                                  onSelect: guard('service-requests:approve', () => onReject(request)),
                                               },
                                           ]
                                         : []),

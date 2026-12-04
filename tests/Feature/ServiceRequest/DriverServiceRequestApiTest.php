@@ -3,6 +3,7 @@
 use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\Vehicle;
 use App\Support\DriverToken;
 use Illuminate\Support\Carbon;
@@ -46,7 +47,24 @@ test('the service type options are listed in order', function () {
     $this->getJson('/api/driver/service-types')
         ->assertOk()
         ->assertJsonCount(count(ServiceRequest::SERVICE_TYPES))
-        ->assertJsonPath('0', ['value' => 'service-berkala', 'label' => 'Service Berkala']);
+        ->assertJsonPath('0', ['value' => 'service-berkala', 'label' => 'Service Berkala'])
+        ->assertJsonPath('7', ['value' => 'penggantian-sparepart', 'label' => 'Penggantian Sparepart'])
+        // "Lainnya" sudah tidak bisa dipilih
+        ->assertJsonMissing(['value' => 'lainnya']);
+});
+
+test('older requests with the removed "lainnya" type still show its label', function () {
+    $request = ServiceRequest::factory()->for($this->driver)->create(['service_types' => ['ganti-oli', 'lainnya']]);
+    ($this->actAs)($this->driver);
+
+    $this->getJson("/api/driver/service-requests/{$request->id}")
+        ->assertOk()
+        ->assertJsonPath('service_request.service_types', [
+            ['value' => 'ganti-oli', 'label' => 'Ganti Oli'],
+            ['value' => 'lainnya', 'label' => 'Lainnya'],
+        ]);
+
+    expect($request->serviceTypeLabels())->toBe(['Ganti Oli', 'Lainnya']);
 });
 
 test('a driver can submit a service request', function () {
@@ -99,6 +117,7 @@ test('submitting a service request validates the input', function (array $input,
     'invalid departure time' => [['departure_time' => '9.30'], 'departure_time'],
     'missing complaint' => [['complaint' => ''], 'complaint'],
     'unknown service type' => [['service_types' => ['cuci-mobil']], 'service_types.0'],
+    'removed service type' => [['service_types' => ['lainnya']], 'service_types.0'],
     'duplicate service type' => [['service_types' => ['ganti-oli', 'ganti-oli']], 'service_types.0'],
 ]);
 
@@ -238,6 +257,7 @@ test('the owner can complete an approved request with a return time on a later d
         'service_date' => '2026-12-01',
         'departed_at' => '2026-12-01 09:30:00',
     ]);
+    ServiceRequestPhoto::factory()->proof()->for($request)->create();
     $this->travelTo(Carbon::parse('2026-12-02 15:00:00'));
 
     $this->postJson("/api/driver/service-requests/{$request->id}/completion", ['returned_at' => '2026-12-02 14:15'])

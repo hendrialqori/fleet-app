@@ -1,4 +1,4 @@
-import { Check, FileDown } from 'lucide-react';
+import { Check, FileDown, X } from 'lucide-react';
 
 import { Guard } from '@/components/guard';
 import { StatusBadge } from '@/components/status-badge';
@@ -8,17 +8,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatDate, formatDateTime } from '@/lib/format';
 import type { ServiceRequest } from '@/types/service-request';
 import { STATUS_BADGES } from '../lib/filters';
+import { ServiceRequestPhotos } from './service-request-photos';
 
 type ServiceRequestDetailDialogProps = {
     request: ServiceRequest;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onApprove: (request: ServiceRequest) => void;
+    onReject: (request: ServiceRequest) => void;
 };
 
 // Keterangan status di bawah badge, contoh "Disetujui oleh HENDRA · 24/11/2026 09:12"
 function statusNote(request: ServiceRequest): string {
     if (request.status === 'pending') return 'Menunggu persetujuan supervisor';
+    if (request.status === 'rejected') {
+        return `Ditolak oleh ${request.rejector_name ?? '-'} · ${request.rejected_at ? formatDateTime(request.rejected_at) : '-'}`;
+    }
 
     const approval = `Disetujui oleh ${request.approver_name ?? '-'} · ${request.approved_at ? formatDateTime(request.approved_at) : '-'}`;
 
@@ -26,9 +31,9 @@ function statusNote(request: ServiceRequest): string {
 }
 
 /**
- * Detail satu pengajuan service (hanya baca), dengan tombol Approve selama belum di-approve.
+ * Detail satu pengajuan service (hanya baca), dengan tombol Tolak & Approve selama belum diputuskan.
  */
-export function ServiceRequestDetailDialog({ request, open, onOpenChange, onApprove }: ServiceRequestDetailDialogProps) {
+export function ServiceRequestDetailDialog({ request, open, onOpenChange, onApprove, onReject }: ServiceRequestDetailDialogProps) {
     const status = STATUS_BADGES[request.status];
     const rows = [
         { label: 'Diajukan oleh', value: `${request.driver_name ?? 'Pengemudi dihapus'} · ${formatDateTime(request.created_at)}` },
@@ -54,6 +59,12 @@ export function ServiceRequestDetailDialog({ request, open, onOpenChange, onAppr
                         {status.label}
                     </StatusBadge>
                     <p className="text-muted-foreground">{statusNote(request)}</p>
+                    {request.rejection_reason && (
+                        <p className="whitespace-pre-line">
+                            <span className="text-muted-foreground">Alasan: </span>
+                            {request.rejection_reason}
+                        </p>
+                    )}
                 </div>
 
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -87,9 +98,24 @@ export function ServiceRequestDetailDialog({ request, open, onOpenChange, onAppr
                     )}
                 </section>
 
+                <ServiceRequestPhotos
+                    requestId={request.id}
+                    title="Foto dokumentasi"
+                    photos={request.photos.documentation}
+                    emptyText="Tidak ada foto"
+                />
+
+                {(request.status === 'approved' || request.status === 'completed') && (
+                    <ServiceRequestPhotos requestId={request.id} title="Bukti service" photos={request.photos.proof} emptyText="Belum diupload" />
+                )}
+
                 {request.status === 'pending' && (
                     <Guard allow="service-requests:approve">
                         <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => onReject(request)}>
+                                <X />
+                                Tolak
+                            </Button>
                             <Button type="button" onClick={() => onApprove(request)}>
                                 <Check />
                                 Approve pengajuan

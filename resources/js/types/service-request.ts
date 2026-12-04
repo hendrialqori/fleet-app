@@ -1,6 +1,16 @@
 // Bentuk data pengajuan service di admin app (lihat App\Http\Controllers\ServiceRequest\ServiceRequestController)
 
-export type ServiceRequestStatus = 'pending' | 'approved' | 'completed';
+export type ServiceRequestStatus = 'pending' | 'approved' | 'completed' | 'rejected';
+
+// ServiceRequestPhoto::TYPES: dokumentasi (saat mengajukan) dan bukti service (setelah di-approve)
+export type ServiceRequestPhotoType = 'documentation' | 'proof';
+
+export type ServiceRequestPhoto = {
+    id: number;
+    url: string; // WebP terkompres
+    thumbnail_url: string; // thumbnail kecil, atau foto aslinya jika belum ada
+    created_at: string; // ISO datetime, waktu upload
+};
 
 export type ServiceRequest = {
     id: number;
@@ -20,6 +30,12 @@ export type ServiceRequest = {
     service_types: string[];
     approved_at: string | null; // ISO datetime
     approver_name: string | null;
+    // Penolakan (final); null jika tidak ditolak
+    rejected_at: string | null; // ISO datetime
+    rejection_reason: string | null;
+    rejector_name: string | null;
     completed_at: string | null; // ISO datetime
     created_at: string; // ISO datetime, waktu pengajuan
+    // Urut upload
+    photos: Record<ServiceRequestPhotoType, ServiceRequestPhoto[]>;
 };

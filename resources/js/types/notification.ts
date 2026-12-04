@@ -8,6 +8,7 @@ export type NotificationType =
     | 'finding_report'
     | 'service_request_created'
     | 'service_request_approved'
+    | 'service_request_rejected'
     | 'info';
 
 export type AppNotification = {

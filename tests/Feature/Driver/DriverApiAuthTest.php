@@ -12,7 +12,7 @@ test('an active driver can log in with username and password and receives a JWT'
         ->assertOk()
         ->assertJsonPath('token_type', 'Bearer')
         ->assertJsonPath('expires_in', config('jwt.ttl') * 60)
-        ->assertJsonPath('driver', ['id' => $driver->id, 'username' => 'angga', 'fullname' => 'ANGGA', 'position' => 'driver', 'photo_url' => null, 'permissions' => ['service-requests:create']])
+        ->assertJsonPath('driver', ['id' => $driver->id, 'username' => 'angga', 'fullname' => 'ANGGA', 'position' => 'driver', 'photo_url' => null, 'permissions' => ['service-requests:create'], 'pending_approval_count' => null])
         ->assertJsonMissingPath('driver.password');
 
     expect(DriverToken::driverId($response->json('token')))->toBe($driver->id);

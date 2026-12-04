@@ -1,11 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-export type StatusTone = 'success' | 'warning' | 'neutral';
+export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
 
 const TONE_CLASSES: Record<StatusTone, string> = {
     success: 'bg-[#E7F6EE] text-[#12703F]',
     warning: 'bg-[#FFF4E0] text-[#8A5300]',
+    danger: 'bg-[#FDECEC] text-[#B42318]',
     neutral: 'bg-muted text-muted-foreground',
 };
 

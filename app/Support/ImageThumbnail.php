@@ -20,11 +20,6 @@ final class ImageThumbnail
 
     public const QUALITY = 75;
 
-    /**
-     * Foto lebih besar dari ini dilewati agar decoding tidak menghabiskan memori PHP (±4 byte per piksel).
-     */
-    private const MAX_SOURCE_PIXELS = 60_000_000;
-
     private const DISK = 'public';
 
     public static function pathFor(string $path): string
@@ -39,35 +34,16 @@ final class ImageThumbnail
      */
     public static function create(string $path): ?string
     {
-        if (! function_exists('imagecreatefromstring')) {
-            return null;
-        }
-
         try {
             $contents = Storage::disk(self::DISK)->get($path);
-            $size = $contents === null ? false : getimagesizefromstring($contents);
+            $image = $contents === null ? null : RasterImage::decode($contents);
 
-            if ($size === false || $size[0] * $size[1] > self::MAX_SOURCE_PIXELS) {
+            if ($image === null) {
                 return null;
             }
 
-            $image = imagecreatefromstring($contents);
-
-            if ($image === false) {
-                return null;
-            }
-
-            if ($size[2] === IMAGETYPE_JPEG) {
-                $image = self::applyOrientation($image, $contents);
-            }
-            $width = imagesx($image);
-            $height = imagesy($image);
-            $scale = min(1, self::MAX_SIZE / max($width, $height));
-
-            $thumbnail = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
             // Latar putih untuk PNG/WEBP transparan, karena JPEG tidak punya transparansi
-            imagefill($thumbnail, 0, 0, imagecolorallocate($thumbnail, 255, 255, 255));
-            imagecopyresampled($thumbnail, $image, 0, 0, 0, 0, imagesx($thumbnail), imagesy($thumbnail), $width, $height);
+            $thumbnail = RasterImage::scaleDown($image, self::MAX_SIZE, flatten: true);
 
             ob_start();
             imagejpeg($thumbnail, null, self::QUALITY);
@@ -109,25 +85,5 @@ final class ImageThumbnail
         $paths = array_values(array_filter($paths));
 
         Storage::disk(self::DISK)->delete([...$paths, ...array_map(self::pathFor(...), $paths)]);
-    }
-
-    /**
-     * Putar foto sesuai orientasi EXIF kamera HP (browser melakukannya otomatis untuk foto asli, GD tidak).
-     */
-    private static function applyOrientation(\GdImage $image, string $contents): \GdImage
-    {
-        if (! function_exists('exif_read_data')) {
-            return $image;
-        }
-
-        $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($contents));
-        $angle = match ($exif['Orientation'] ?? 1) {
-            3 => 180,
-            6 => -90,
-            8 => 90,
-            default => 0,
-        };
-
-        return $angle === 0 ? $image : (imagerotate($image, $angle, 0) ?: $image);
     }
 }

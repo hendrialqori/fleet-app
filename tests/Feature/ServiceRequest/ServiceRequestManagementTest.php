@@ -45,7 +45,7 @@ test('the list shows service requests newest service date first with counts per 
             ->where('requests.data.0.service_types', ['Ganti Oli', 'Perbaikan Kaki-kaki'])
             ->where('requests.data.1.status', 'approved')
             ->where('requests.data.2.status', 'completed')
-            ->where('counts', ['all' => 3, 'pending' => 1, 'approved' => 1, 'completed' => 1])
+            ->where('counts', ['all' => 3, 'pending' => 1, 'approved' => 1, 'completed' => 1, 'rejected' => 0])
             ->where('filters', ['tab' => 'all', 'from' => null, 'to' => null]));
 });
 
@@ -53,13 +53,14 @@ test('the list can be filtered by status and service date', function () {
     ServiceRequest::factory()->create(['service_date' => '2026-11-10']);
     $match = ServiceRequest::factory()->create(['service_date' => '2026-11-20']);
     ServiceRequest::factory()->approved()->create(['service_date' => '2026-11-21']);
+    ServiceRequest::factory()->rejected()->create(['service_date' => '2026-11-22']);
 
     $this->get('/service-requests?tab=pending&from=2026-11-15&to=2026-11-30')
         ->assertInertia(fn (Assert $page) => $page
             ->has('requests.data', 1)
             ->where('requests.data.0.id', $match->id)
             // Jumlah per tab mengikuti filter tanggal
-            ->where('counts', ['all' => 2, 'pending' => 1, 'approved' => 1, 'completed' => 0])
+            ->where('counts', ['all' => 3, 'pending' => 1, 'approved' => 1, 'completed' => 0, 'rejected' => 1])
             ->where('filters', ['tab' => 'pending', 'from' => '2026-11-15', 'to' => '2026-11-30']));
 });
 
