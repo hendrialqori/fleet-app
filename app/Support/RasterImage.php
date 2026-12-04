@@ -5,7 +5,7 @@ namespace App\Support;
 use GdImage;
 
 /**
- * Decode dan perkecil foto dengan GD; dipakai thumbnail (ImageThumbnail) dan kompresi WebP (WebpPhoto).
+ * Decode dan perkecil foto dengan GD; dipakai thumbnail (ImageThumbnail), kompresi WebP (WebpPhoto) dan lampiran foto PDF (ServiceRequestPdf).
  */
 final class RasterImage
 {
@@ -60,6 +60,29 @@ final class RasterImage
         }
 
         imagecopyresampled($canvas, $image, 0, 0, 0, 0, imagesx($canvas), imagesy($canvas), $width, $height);
+
+        return $canvas;
+    }
+
+    /**
+     * Masukkan gambar utuh (tidak terpotong) ke kanvas $width × $height berlatar warna $background,
+     * di tengah. Dipakai lampiran foto PDF agar kotak foto seragam walau fotonya tegak/mendatar.
+     *
+     * @param  array{int, int, int}  $background  RGB
+     */
+    public static function fitInto(GdImage $image, int $width, int $height, array $background = [255, 255, 255]): GdImage
+    {
+        $scale = min($width / imagesx($image), $height / imagesy($image));
+        $fittedWidth = max(1, (int) round(imagesx($image) * $scale));
+        $fittedHeight = max(1, (int) round(imagesy($image) * $scale));
+
+        $canvas = imagecreatetruecolor($width, $height);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, ...$background));
+        imagecopyresampled(
+            $canvas, $image,
+            intdiv($width - $fittedWidth, 2), intdiv($height - $fittedHeight, 2), 0, 0,
+            $fittedWidth, $fittedHeight, imagesx($image), imagesy($image),
+        );
 
         return $canvas;
     }

@@ -2,10 +2,13 @@
 
 use App\Models\Driver;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestPhoto;
 use App\Models\Vehicle;
 use App\Support\DriverToken;
 use App\Support\ServiceRequestPdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-12-01 16:50:00'));
@@ -115,4 +118,62 @@ test('other drivers and unfinished requests cannot be downloaded through the dri
     $this->withToken(DriverToken::issue($other)['token'])
         ->getJson("/api/driver/service-requests/{$request->id}/pdf")
         ->assertForbidden();
+});
+
+test('the photo attachment lists documentation and proof photos with their upload time', function () {
+    Storage::fake('public');
+    $request = completedServiceRequest();
+    $documentation = $request->addPhoto(ServiceRequestPhoto::TYPE_DOCUMENTATION, UploadedFile::fake()->image('roda.jpg', 1600, 1200));
+    $documentation->forceFill(['created_at' => '2026-11-24 08:36:00'])->save();
+    $proof = $request->addPhoto(ServiceRequestPhoto::TYPE_PROOF, UploadedFile::fake()->image('nota.jpg', 900, 1600));
+    $proof->forceFill(['created_at' => '2026-11-24 13:52:00'])->save();
+    // Foto yang filenya hilang tetap tercantum sebagai kotak kosong
+    ServiceRequestPhoto::factory()->proof()->for($request)->create(['created_at' => '2026-11-24 13:53:00']);
+
+    $pages = ServiceRequestPdf::data($request->refresh())['photoPages'];
+
+    // Satu foto dokumentasi + dua bukti = dua baris foto, muat di satu halaman lampiran
+    expect($pages)->toHaveCount(1);
+    $sections = $pages[0];
+
+    expect($sections)->toHaveCount(2)
+        ->and($sections[0]['title'])->toBe('FOTO DOKUMENTASI')
+        ->and($sections[0]['photos'][0]['caption'])->toBe('24 Nov, 08.36')
+        ->and($sections[0]['photos'][0]['src'])->toStartWith('data:image/jpeg;base64,')
+        ->and($sections[1]['title'])->toBe('BUKTI SERVICE')
+        ->and(array_column($sections[1]['photos'], 'caption'))->toBe(['24 Nov, 13.52', '24 Nov, 13.53'])
+        ->and($sections[1]['photos'][1]['src'])->toBeNull();
+
+    // Foto disesuaikan ke kotak 3:2 yang seragam, tanpa dipotong
+    $image = getimagesizefromstring(base64_decode(substr($sections[1]['photos'][0]['src'], strlen('data:image/jpeg;base64,'))));
+    expect([$image[0], $image[1]])->toBe([660, 440]);
+});
+
+test('the photo attachment page is added only when the request has photos', function () {
+    Storage::fake('public');
+    $withoutPhotos = completedServiceRequest();
+    $withPhotos = completedServiceRequest();
+    $withPhotos->addPhoto(ServiceRequestPhoto::TYPE_PROOF, UploadedFile::fake()->image('nota.jpg'));
+
+    expect(ServiceRequestPdf::data($withoutPhotos)['photoPages'])->toBe([])
+        ->and(ServiceRequestPdf::make($withoutPhotos)->getDomPDF()->getCanvas()->get_page_count())->toBe(1)
+        ->and(ServiceRequestPdf::make($withPhotos->refresh())->getDomPDF()->getCanvas()->get_page_count())->toBe(2);
+});
+
+test('each photo type gets its own attachment page when they do not fit on one', function () {
+    $fits = completedServiceRequest();
+    ServiceRequestPhoto::factory()->count(2)->for($fits)->create();
+    ServiceRequestPhoto::factory()->count(2)->proof()->for($fits)->create();
+
+    $split = completedServiceRequest();
+    ServiceRequestPhoto::factory()->count(3)->for($split)->create();
+    ServiceRequestPhoto::factory()->proof()->for($split)->create();
+
+    $splitPages = ServiceRequestPdf::data($split)['photoPages'];
+
+    expect(ServiceRequestPdf::data($fits)['photoPages'])->toHaveCount(1)
+        ->and($splitPages)->toHaveCount(2)
+        ->and(array_column(array_merge(...$splitPages), 'title'))->toBe(['FOTO DOKUMENTASI', 'BUKTI SERVICE'])
+        ->and(ServiceRequestPdf::make($fits)->getDomPDF()->getCanvas()->get_page_count())->toBe(2)
+        ->and(ServiceRequestPdf::make($split)->getDomPDF()->getCanvas()->get_page_count())->toBe(3);
 });

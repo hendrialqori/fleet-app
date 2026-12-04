@@ -203,7 +203,7 @@ Wajib sudah ada minimal 1 foto bukti service; jika belum, `422` `{ "errors": { "
 
 ### `GET /service-requests/{id}/pdf`
 
-PDF "Formulir Pengajuan Service Kendaraan" untuk pengajuan yang sudah selesai (`status === "completed"`): data kendaraan, keluhan, jenis service, pengaju, dan persetujuan digital, dengan cap DISETUJUI.
+PDF "Formulir Pengajuan Service Kendaraan" untuk pengajuan yang sudah selesai (`status === "completed"`): data kendaraan, keluhan, jenis service, pengaju, dan persetujuan digital, dengan cap DISETUJUI. Jika pengajuan punya foto, halaman "Lampiran foto" berisi foto dokumentasi dan bukti service (grid 2 kolom) beserta waktu uploadnya; satu halaman, atau satu halaman per jenis foto jika tidak muat.
 
 - Respons `200` dengan `Content-Type: application/pdf` dan `Content-Disposition: attachment; filename="pengajuan-service-kb-8082-cg-2026-11-24.pdf"`.
 - Boleh untuk pengaju dan supervisor driver. Driver lain, atau pengajuan yang belum selesai, dibalas `403` JSON, contoh `{ "message": "PDF hanya tersedia untuk pengajuan yang sudah selesai." }`.
